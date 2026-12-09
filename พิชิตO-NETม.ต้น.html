@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>พิชิตO-NETม.ต้น</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --card-yellow: #fef08a;
+      --card-yellow-border: #eab308;
+      --opt-a-bg: #fce7f3;
+      --opt-a-border: #f472b6;
+      --opt-b-bg: #e0f2fe;
+      --opt-b-border: #38bdf8;
+      --opt-c-bg: #fef9c3;
+      --opt-c-border: #facc15;
+      --font-main: 'TH Sarabun New', 'Sarabun', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    @media (hover: hover) and (pointer: fine) {
+      body.custom-cursor-active, body.custom-cursor-active * { cursor: none !important; }
+    }
+    html, body {
+      width: 100%; height: 100%;
+      font-family: var(--font-main);
+      background: linear-gradient(135deg, #bae6fd 0%, #fbcfe8 50%, #e0f2fe 100%);
+      color: #0f172a;
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none;
+    }
+    #hand-cursor {
+      position: fixed; top: 0; left: 0; width: 56px; height: 56px;
+      pointer-events: none; z-index: 99999;
+      transform: translate(-12px, -4px); transition: transform 0.05s ease-out;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.35)); display: none;
+    }
+    @media (hover: hover) and (pointer: fine) { #hand-cursor { display: block; } }
+    #hand-cursor.clicking { transform: translate(-12px, -4px) scale(0.85) rotate(-8deg); }
+
+    #app-shell {
+      position: relative; width: 100vw; height: 100vh;
+      max-width: 177.78vh; max-height: 56.25vw;
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
+      border-radius: 28px;
+      box-shadow: 0 20px 50px rgba(2,132,199,0.22), 0 0 0 6px rgba(255,255,255,0.75);
+      display: flex; flex-direction: column; overflow: hidden; z-index: 10;
+    }
+    :fullscreen #app-shell, :-webkit-full-screen #app-shell { max-width: 100vw; max-height: 100vh; border-radius: 0; }
+    @media (max-aspect-ratio: 1/1), (max-width: 768px) {
+      #app-shell { width: 100vw; height: 100dvh; max-width: 100vw; max-height: 100dvh; border-radius: 0; }
+    }
+
+    .science-bg-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; opacity: 0.22; }
+    .sci-float { position: absolute; font-size: clamp(2.5rem, 4vw, 4.5rem); animation: floatSci 9s ease-in-out infinite; }
+    @keyframes floatSci { 0%, 100% { transform: translateY(0px) rotate(0deg); } 50% { transform: translateY(-18px) rotate(10deg); } }
+
+    .top-bar {
+      position: relative; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 24px; background: linear-gradient(90deg, #38bdf8 0%, #f472b6 100%);
+      color: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.1); flex-shrink: 0; gap: 10px; flex-wrap: wrap;
+    }
+    .brand-badge { display: flex; align-items: center; gap: 10px; font-size: clamp(1.5rem, 2.3vw, 2.2rem); font-weight: 700; text-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+    .top-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill-badge { background: rgba(255,255,255,0.95); color: #0f172a; padding: 4px 16px; border-radius: 999px; font-size: clamp(1.2rem, 1.8vw, 1.65rem); font-weight: 700; box-shadow: 0 3px 8px rgba(0,0,0,0.12); }
+    .nav-btn {
+      border: none; border-radius: 999px; padding: 6px 18px; font-family: var(--font-main);
+      font-size: clamp(1.2rem, 1.7vw, 1.6rem); font-weight: 700; background: #fff; color: #0284c7;
+      box-shadow: 0 4px 0 #bae6fd; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .nav-btn:hover { transform: translateY(-2px); background: #f0f9ff; }
+    .nav-btn.pink { color: #db2777; box-shadow: 0 4px 0 #fbcfe8; }
+    .nav-btn.pink:hover { background: #fdf2f8; }
+
+    .screen {
+      position: relative; z-index: 15; flex: 1; width: 100%;
+      overflow-y: auto; overflow-x: hidden; padding: 18px 28px 28px;
+      display: none; flex-direction: column; scroll-behavior: smooth;
+    }
+    .screen.active { display: flex; }
+
+    .home-hero { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; margin: auto 0; gap: 16px; }
+    .main-title-banner {
+      background: linear-gradient(135deg, #fff 0%, #f0f9ff 100%); border: 4px solid #38bdf8;
+      border-radius: 32px; padding: 16px 36px; box-shadow: 0 12px 28px rgba(2,132,199,0.18);
+      display: flex; align-items: center; gap: 20px; max-width: 920px;
+    }
+    .main-title-text h1 {
+      font-size: clamp(2.6rem, 4.8vw, 4.4rem); font-weight: 700; line-height: 1.05;
+      background: linear-gradient(90deg, #0284c7, #db2777); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .main-title-text p { font-size: clamp(1.35rem, 2.2vw, 2rem); font-weight: 700; color: #475569; margin-top: 4px; }
+    .student-mascot { width: clamp(95px, 12vw, 145px); height: clamp(95px, 12vw, 145px); flex-shrink: 0; animation: bounceMascot 3s ease-in-out infinite; }
+    @keyframes bounceMascot { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+    .tabs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; width: 100%; max-width: 1080px; margin-top: 10px; }
+    @media (max-aspect-ratio: 1/1), (max-width: 768px) {
+      .main-title-banner { flex-direction: column; padding: 16px 20px; gap: 10px; }
+      .tabs-grid { grid-template-columns: 1fr; gap: 14px; }
+    }
+    .unit-tab-card {
+      background: #fff; border-radius: 26px; padding: 22px 20px; border: 4px solid #38bdf8;
+      box-shadow: 0 10px 24px rgba(56,189,248,0.2); display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 8px; transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); text-align: center;
+    }
+    .unit-tab-card:nth-child(2) { border-color: #f472b6; box-shadow: 0 10px 24px rgba(244,114,182,0.22); }
+    .unit-tab-card:hover { transform: translateY(-8px) scale(1.03); }
+    .unit-icon { font-size: clamp(2.8rem, 4.2vw, 4rem); }
+    .unit-label { font-size: clamp(2rem, 3.2vw, 3rem); font-weight: 700; color: #0284c7; line-height: 1.1; }
+    .unit-tab-card:nth-child(2) .unit-label { color: #db2777; }
+    .unit-desc { font-size: clamp(1.35rem, 2vw, 1.8rem); font-weight: 700; color: #334155; }
+    .unit-count-pill { background: #fef08a; color: #854d0e; padding: 3px 16px; border-radius: 999px; font-size: clamp(1.2rem, 1.7vw, 1.55rem); font-weight: 700; margin-top: 4px; }
+    .how-to-play-bar { background: rgba(255,255,255,0.9); border: 2px dashed #f472b6; border-radius: 18px; padding: 10px 24px; font-size: clamp(1.3rem, 1.9vw, 1.75rem); font-weight: 700; color: #1e293b; max-width: 960px; }
+
+    .quiz-container { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 1180px; margin: 0 auto; flex: 1; }
+    .question-card {
+      background: var(--card-yellow); border: 4px solid var(--card-yellow-border); border-radius: 26px;
+      padding: 20px 30px; box-shadow: 0 10px 25px rgba(234,179,8,0.25); color: #000;
+      font-size: clamp(1.85rem, 3vw, 2.75rem); font-weight: 700; line-height: 1.3;
+    }
+    .question-meta-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: clamp(1.25rem, 1.8vw, 1.65rem); color: #854d0e; flex-wrap: wrap; gap: 8px; }
+    .double-click-hint { background: #fff; color: #db2777; padding: 2px 14px; border-radius: 999px; border: 2px solid #f472b6; font-size: clamp(1.15rem, 1.6vw, 1.5rem); }
+
+    .options-stack { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+    .option-card {
+      width: 100%; border-radius: 22px; padding: 16px 28px; font-size: clamp(1.75rem, 2.7vw, 2.5rem);
+      font-weight: 700; color: #000; line-height: 1.25; box-shadow: 0 8px 18px rgba(15,23,42,0.1);
+      transition: transform 0.18s ease, box-shadow 0.2s ease; display: flex; align-items: center; gap: 18px;
+    }
+    .option-card[data-choice="A"] { background: var(--opt-a-bg); border: 4px solid var(--opt-a-border); }
+    .option-card[data-choice="B"] { background: var(--opt-b-bg); border: 4px solid var(--opt-b-border); }
+    .option-card[data-choice="C"] { background: var(--opt-c-bg); border: 4px solid var(--opt-c-border); }
+    .option-card:hover { transform: translateX(8px) scale(1.01); }
+    .option-card.selected-first-click { outline: 4px dashed #0284c7; outline-offset: 3px; }
+    .choice-badge {
+      width: clamp(46px, 4.5vw, 62px); height: clamp(46px, 4.5vw, 62px); border-radius: 50%; background: #fff;
+      display: flex; align-items: center; justify-content: center; font-size: clamp(1.8rem, 2.8vw, 2.6rem);
+      font-weight: 700; flex-shrink: 0; box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+    }
+    .option-card[data-choice="A"] .choice-badge { color: #db2777; }
+    .option-card[data-choice="B"] .choice-badge { color: #0284c7; }
+    .option-card[data-choice="C"] .choice-badge { color: #ca8a04; }
+
+    @keyframes glowGreenAll {
+      0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.85); border-color: #16a34a; }
+      50% { box-shadow: 0 0 36px 14px rgba(34,197,94,0.9); border-color: #22c55e; background-color: #dcfce7; transform: scale(1.02); }
+      100% { box-shadow: 0 0 22px 6px rgba(34,197,94,0.75); border-color: #16a34a; background-color: #bbf7d0; }
+    }
+    @keyframes glowRedAll {
+      0%, 100% { transform: translateX(0); box-shadow: 0 0 28px 10px rgba(239,68,68,0.85); border-color: #dc2626; }
+      20%, 60% { transform: translateX(-10px); box-shadow: 0 0 34px 12px rgba(239,68,68,0.95); border-color: #ef4444; background-color: #fee2e2; }
+      40%, 80% { transform: translateX(10px); box-shadow: 0 0 34px 12px rgba(239,68,68,0.95); border-color: #ef4444; background-color: #fecaca; }
+    }
+    .option-card.glow-green { animation: glowGreenAll 0.75s ease-in-out forwards; }
+    .option-card.glow-red { animation: glowRedAll 0.65s ease-in-out; }
+
+    #explanation-modal, #dashboard-modal {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.72); backdrop-filter: blur(6px);
+      z-index: 5000; display: none; align-items: center; justify-content: center; padding: 18px;
+    }
+    #explanation-modal.show, #dashboard-modal.show { display: flex; }
+    .modal-card {
+      background: #fff; border: 5px solid #22c55e; border-radius: 30px; width: 100%; max-width: 980px;
+      max-height: 92vh; overflow-y: auto; padding: 24px 30px; box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .modal-header { border-bottom: 3px solid #dcfce7; padding-bottom: 10px; }
+    .modal-title { font-size: clamp(2rem, 3.2vw, 3rem); font-weight: 700; color: #15803d; }
+    .modal-body-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; align-items: center; }
+    @media (max-width: 768px) { .modal-body-grid { grid-template-columns: 1fr; } }
+    .explanation-image-box {
+      width: 100%; min-height: 240px; max-height: 400px; background: #f8fafc;
+      border: 3px solid #bae6fd; border-radius: 20px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    }
+    .explanation-image-box img { width: 100%; height: 100%; max-height: 390px; object-fit: contain; }
+    .explanation-text-box {
+      background: #f0fdf4; border: 3px solid #86efac; border-radius: 20px; padding: 18px 22px;
+      font-size: clamp(1.6rem, 2.4vw, 2.2rem); font-weight: 700; line-height: 1.35; color: #0f172a;
+    }
+    .next-q-btn {
+      align-self: center; background: linear-gradient(90deg, #22c55e, #0284c7); color: #fff;
+      border: none; border-radius: 999px; padding: 12px 42px; font-family: var(--font-main);
+      font-size: clamp(1.8rem, 2.8vw, 2.5rem); font-weight: 700; box-shadow: 0 8px 20px rgba(22,163,74,0.35);
+    }
+
+    .result-card {
+      background: #fff; border: 5px solid #38bdf8; border-radius: 32px; padding: 28px 36px;
+      max-width: 860px; width: 100%; margin: auto; text-align: center;
+      box-shadow: 0 18px 40px rgba(2,132,199,0.22); display: flex; flex-direction: column; gap: 18px;
+    }
+    .result-title { font-size: clamp(2.4rem, 4vw, 3.8rem); font-weight: 700; color: #db2777; }
+    .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    @media (max-width: 640px) { .stats-grid { grid-template-columns: 1fr; } }
+    .stat-box { border-radius: 22px; padding: 16px; border: 3px solid #bae6fd; background: #f0f9ff; }
+    .stat-box.pink { border-color: #fbcfe8; background: #fdf2f8; }
+    .stat-box.yellow { border-color: #fde047; background: #fefce8; }
+    .stat-label { font-size: clamp(1.4rem, 2vw, 1.85rem); font-weight: 700; color: #475569; }
+    .stat-value { font-size: clamp(2.4rem, 3.8vw, 3.5rem); font-weight: 700; color: #0284c7; }
+    .stat-box.pink .stat-value { color: #db2777; }
+    .stat-box.yellow .stat-value { color: #ca8a04; }
+    .result-actions { display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; margin-top: 8px; }
+    .action-big-btn {
+      border: none; border-radius: 999px; padding: 12px 32px; font-family: var(--font-main);
+      font-size: clamp(1.6rem, 2.4vw, 2.2rem); font-weight: 700; color: #fff; background: #0284c7; box-shadow: 0 6px 0 #0369a1;
+    }
+    .action-big-btn.pink { background: #db2777; box-shadow: 0 6px 0 #9d174d; }
+
+    .dashboard-panel {
+      background: #fff; border: 4px solid #0284c7; border-radius: 26px; width: 100%; max-width: 900px;
+      max-height: 90vh; overflow-y: auto; padding: 24px 28px; display: flex; flex-direction: column; gap: 16px; font-size: 1.45rem;
+    }
+    .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 640px) { .dash-grid { grid-template-columns: 1fr; } }
+    .dash-field { display: flex; flex-direction: column; gap: 4px; }
+    .dash-field label { font-weight: 700; }
+    .dash-field input, .dash-field select { font-family: var(--font-main); font-size: 1.4rem; font-weight: 700; padding: 8px 14px; border: 2px solid #cbd5e1; border-radius: 12px; }
+  </style>
+</head>
+<body>
+  <div id="hand-cursor" aria-hidden="true">
+    <svg viewBox="0 0 64 64" width="56" height="56">
+      <path d="M24 6 C27.5 6 30 8.5 30 12 L30 26 L33 25 C36 24 39 26 39.5 29 L42 28.5 C45 28 48 30 48.5 33 L50 33 C53 33 55 35.5 55 38.5 L55 46 C55 54 48 60 39 60 L27 60 C19 60 14 54 11 46 L7 36 C6 33 8 30 11 29.5 C14 29 16.5 31 18 34 L18 12 C18 8.5 20.5 6 24 6 Z"
+            fill="#ffffff" stroke="#db2777" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="24" cy="12" r="3" fill="#38bdf8"/>
+    </svg>
+  </div>
+
+  <main id="app-shell">
+    <div class="science-bg-layer" aria-hidden="true">
+      <span class="sci-float" style="top: 10%; left: 5%; animation-delay: 0s;">🔬</span>
+      <span class="sci-float" style="top: 16%; right: 7%; animation-delay: 1.5s;">🧬</span>
+      <span class="sci-float" style="bottom: 12%; left: 8%; animation-delay: 3s;">⚗️</span>
+      <span class="sci-float" style="bottom: 16%; right: 6%; animation-delay: 2s;">🪐</span>
+      <span class="sci-float" style="top: 50%; left: 3%; animation-delay: 4s;">🧪</span>
+      <span class="sci-float" style="top: 46%; right: 3%; animation-delay: 2.5s;">🔭</span>
+    </div>
+
+    <header class="top-bar">
+      <div class="brand-badge">
+        <span>🚀</span>
+        <span id="header-app-title">พิชิตO-NETม.ต้น</span>
+      </div>
+      <div class="top-controls">
+        <div id="quiz-status-group" style="display: none; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <span id="badge-unit-name" class="pill-badge">📚 สาระที่ 1</span>
+          <span id="badge-timer" class="pill-badge">⏱️ เวลาข้อนี้: 00:00 น.</span>
+          <button id="btn-prev-q" class="nav-btn" type="button">⬅️ ข้อก่อนหน้า</button>
+          <button id="btn-home-top" class="nav-btn pink" type="button">🏠 กลับหน้าแรก</button>
+        </div>
+        <button id="btn-fullscreen" class="nav-btn" type="button">⛶ เต็มหน้าจอ</button>
+        <button id="btn-open-dash" class="nav-btn pink" type="button">⚙️ ปรับแต่ง</button>
+      </div>
+    </header>
+
+    <section id="screen-home" class="screen active">
+      <div class="home-hero">
+        <div class="main-title-banner">
+          <svg class="student-mascot" viewBox="0 0 160 160" aria-label="การ์ตูนนักเรียน">
+            <circle cx="80" cy="80" r="74" fill="#e0f2fe" stroke="#38bdf8" stroke-width="5"/>
+            <path d="M40 72 C40 35 120 35 120 72 L124 95 C124 102 36 102 36 95 Z" fill="#1e293b"/>
+            <circle cx="80" cy="82" r="34" fill="#fde68a"/>
+            <circle cx="68" cy="78" r="4.5" fill="#0f172a"/><circle cx="92" cy="78" r="4.5" fill="#0f172a"/>
+            <circle cx="69.5" cy="76.5" r="1.5" fill="#fff"/><circle cx="93.5" cy="76.5" r="1.5" fill="#fff"/>
+            <ellipse cx="60" cy="88" rx="6" ry="3.5" fill="#f472b6" opacity="0.65"/>
+            <ellipse cx="100" cy="88" rx="6" ry="3.5" fill="#f472b6" opacity="0.65"/>
+            <path d="M72 92 Q80 100 88 92" fill="none" stroke="#be123c" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M46 142 C46 118 114 118 114 142 Z" fill="#fff" stroke="#0284c7" stroke-width="3"/>
+            <polygon points="80,118 70,132 80,136 90,132" fill="#f472b6"/>
+          </svg>
+          <div class="main-title-text">
+            <h1 id="home-app-title">พิชิตO-NETม.ต้น</h1>
+            <p id="home-app-subtitle">เกมถามตอบวิทยาศาสตร์ ระดับมัธยมศึกษาตอนต้น (สาระละ 30 ข้อ)</p>
+          </div>
+        </div>
+        <div id="tabs-container" class="tabs-grid"></div>
+        <div class="how-to-play-bar">
+          🖱️ <strong>วิธีเล่น:</strong> เลือกสาระที่ต้องการ ➔ ใช้เมาส์ <strong>ดับเบิ้ลคลิก (คลิก 2 ครั้งติดกัน)</strong> ที่การ์ดคำตอบ A, B หรือ C
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-quiz" class="screen">
+      <div class="quiz-container">
+        <div class="question-card">
+          <div class="question-meta-row">
+            <span id="q-number-label">ข้อที่ 1 / 30</span>
+            <span class="double-click-hint">💡 ดับเบิ้ลคลิกที่การ์ดคำตอบด้านล่างเพื่อตรวจคำตอบ</span>
+          </div>
+          <div id="question-text">กำลังโหลดคำถาม...</div>
+        </div>
+
+        <div class="options-stack">
+          <div class="option-card" data-choice="A" role="button" tabindex="0">
+            <div class="choice-badge">A</div>
+            <div id="opt-text-A">A. ตัวเลือกที่ 1</div>
+          </div>
+          <div class="option-card" data-choice="B" role="button" tabindex="0">
+            <div class="choice-badge">B</div>
+            <div id="opt-text-B">B. ตัวเลือกที่ 2</div>
+          </div>
+          <div class="option-card" data-choice="C" role="button" tabindex="0">
+            <div class="choice-badge">C</div>
+            <div id="opt-text-C">C. ตัวเลือกที่ 3</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-result" class="screen">
+      <div class="result-card">
+        <div style="font-size: 4rem;">🎉🏆🎉</div>
+        <h2 class="result-title">ทำแบบทดสอบเสร็จสิ้นแล้ว!</h2>
+        <p id="result-unit-title" style="font-size: 2rem; font-weight: 700; color: #334155;">สาระที่ 1</p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">⭐ คะแนนที่ได้</div>
+            <div id="res-score" class="stat-value">30 / 30</div>
+          </div>
+          <div class="stat-box yellow">
+            <div class="stat-label">⏱️ เวลาที่ใช้ทำ</div>
+            <div id="res-time" class="stat-value">05:20 น.</div>
+          </div>
+          <div class="stat-box pink">
+            <div class="stat-label">❌ จำนวนข้อที่ผิด</div>
+            <div id="res-wrong" class="stat-value">0 ข้อ</div>
+          </div>
+        </div>
+        <div class="result-actions">
+          <button id="btn-res-home" class="action-big-btn" type="button">🏠 กลับไปหน้าแรก</button>
+          <button id="btn-res-retry" class="action-big-btn pink" type="button">🔄 ทำข้อสอบชุดนี้ใหม่</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="explanation-modal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">✅ ถูกต้อง เก่งมาก! เฉลยละเอียด</div>
+      </div>
+      <div class="modal-body-grid">
+        <div class="explanation-image-box">
+          <img id="explanation-image" src="" alt="ภาพประกอบเฉลยละเอียด" />
+          <div id="explanation-img-fallback" style="display:none; padding: 20px; text-align: center; font-size: 1.6rem; font-weight: 700;"></div>
+        </div>
+        <div id="explanation-text" class="explanation-text-box">คำอธิบายเฉลยละเอียด...</div>
+      </div>
+      <button id="btn-next-q" class="next-q-btn" type="button">ไปเล่นข้อถัดไป ➔</button>
+    </div>
+  </div>
+
+  <div id="dashboard-modal" role="dialog" aria-modal="true">
+    <div class="dashboard-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #e2e8f0; padding-bottom:10px;">
+        <h3 style="font-size: 2rem; color: #0284c7;">⚙️ ปรับแต่งหน้าจอ (ไม่ต้องเขียนโค้ด)</h3>
+        <button id="btn-close-dash" class="nav-btn pink" type="button">✖ ปิด</button>
+      </div>
+      <div class="dash-grid">
+        <div class="dash-field"><label>ชื่อแอป:</label><input id="dash-app-title" type="text" value="พิชิตO-NETม.ต้น" /></div>
+        <div class="dash-field"><label>สีการ์ดคำถาม:</label><input id="dash-q-color" type="color" value="#fef08a" style="height: 46px;" /></div>
+        <div class="dash-field"><label>ชื่อแท็บที่ 1:</label><input id="dash-tab-1" type="text" value="สาระที่ 1" /></div>
+        <div class="dash-field"><label>ชื่อแท็บที่ 2:</label><input id="dash-tab-2" type="text" value="สาระที่ 2" /></div>
+        <div class="dash-field"><label>ชื่อแท็บที่ 3:</label><input id="dash-tab-3" type="text" value="สาระที่ 3" /></div>
+        <div class="dash-field">
+          <label>พื้นหลัง:</label>
+          <select id="dash-bg-color">
+            <option value="linear-gradient(135deg, #bae6fd 0%, #fbcfe8 50%, #e0f2fe 100%)">ฟ้า-ชมพู พาสเทล</option>
+            <option value="linear-gradient(135deg, #dcfce7 0%, #bae6fd 100%)">เขียวมิ้นท์-ฟ้า</option>
+            <option value="linear-gradient(135deg, #fef9c3 0%, #fbcfe8 100%)">เหลืองอ่อน-ชมพู</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:flex-end;">
+        <button id="btn-dash-reset" class="nav-btn" type="button">🔄 คืนค่าเริ่มต้น</button>
+        <button id="btn-dash-save" class="nav-btn pink" type="button">✅ บันทึกการตั้งค่า</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const QUIZ_DATABASE = {
+      meta: {
+        appTitle: "พิชิตO-NETม.ต้น",
+        subtitle: "เกมถามตอบวิทยาศาสตร์ ระดับมัธยมศึกษาตอนต้น (สาระละ 30 ข้อ)",
+        tabs: [
+          { id: "unit1", label: "สาระที่ 1", fullTitle: "สาระที่ 1 วิทยาศาสตร์ชีวภาพ (ข้อ 1 - 30)", icon: "🧬" },
+          { id: "unit2", label: "สาระที่ 2", fullTitle: "สาระที่ 2 วิทยาศาสตร์กายภาพ (ข้อ 31 - 60)", icon: "⚗️" },
+          { id: "unit3", label: "สาระที่ 3", fullTitle: "สาระที่ 3 วิทยาศาสตร์โลก และอวกาศ (ข้อ 61 - 90)", icon: "🌍" }
+        ]
+      },
+      units: {
+        unit1: [
+          { id: 1, question: "โครงสร้างใดพบในเซลล์พืช แต่ไม่พบในเซลล์สัตว์?", options: { A: "เยื่อหุ้มเซลล์", B: "คลอโรพลาสต์", C: "ไมโทคอนเดรีย" }, correct: "B", explanation: "B. คลอโรพลาสต์ — คลอโรพลาสต์ (และผนังเซลล์) พบเฉพาะในเซลล์พืชเพื่อใช้สังเคราะห์ด้วยแสง ส่วนเยื่อหุ้มเซลล์และไมโทคอนเดรียพบทั้งในพืชและสัตว์", imageUrl: "https://drive.google.com/thumbnail?id=1kRRoPiFv9ZXGPwzXN1qjFsL0tbGvl2L6&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1kRRoPiFv9ZXGPwzXN1qjFsL0tbGvl2L6/view?usp=drivesdk" },
+          { id: 2, question: "การลำเลียงน้ำผ่านเยื่อเลือกผ่านจากบริเวณที่มีน้ำมากไปน้ำน้อย เรียกว่าอะไร?", options: { A: "ออสโมซิส", B: "การแพร่", C: "แอกทีฟทรานสปอร์ต" }, correct: "A", explanation: "A. ออสโมซิส — ออสโมซิสคือการเคลื่อนที่ของโมเลกุลน้ำผ่านเยื่อเลือกผ่าน จากบริเวณที่มีความเข้มข้นของสารละลายต่ำ (น้ำมาก) ไปยังความเข้มข้นสูง (น้ำน้อย)", imageUrl: "https://drive.google.com/thumbnail?id=11MIGVe7sNoKthJ6wEHKO2bJLswtxa1h7&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/11MIGVe7sNoKthJ6wEHKO2bJLswtxa1h7/view?usp=drivesdk" },
+          { id: 3, question: "แก๊สชนิดใดเป็นวัตถุดิบสำคัญในการสังเคราะห์ด้วยแสงของพืช?", options: { A: "ออกซิเจน", B: "ไนโตรเจน", C: "คาร์บอนไดออกไซด์" }, correct: "C", explanation: "C. คาร์บอนไดออกไซด์ — พืชใช้แก๊สคาร์บอนไดออกไซด์และน้ำเป็นวัตถุดิบ โดยมีแสงและคลอโรฟิลล์ช่วยในปฏิกิริยา ได้ผลิตภัณฑ์คือน้ำตาลกลูโคสและแก๊สออกซิเจน", imageUrl: "https://drive.google.com/thumbnail?id=1-lASOuiTE9w1IsWaA-_FpudHVxOSB_eO&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1-lASOuiTE9w1IsWaA-_FpudHVxOSB_eO/view?usp=drivesdk" },
+          { id: 4, question: "ส่วนประกอบใดของดอกทำหน้าที่สร้างเซลล์สืบพันธุ์เพศผู้?", options: { A: "อับเรณู", B: "รังไข่", C: "กลีบเลี้ยง" }, correct: "A", explanation: "A. อับเรณู — อับเรณู (Anther) อยู่บนเกสรเพศผู้ ทำหน้าที่สร้างละอองเรณูซึ่งมีเซลล์สืบพันธุ์เพศผู้ ส่วนรังไข่สร้างเซลล์สืบพันธุ์เพศเมีย", imageUrl: "https://drive.google.com/thumbnail?id=1ih40s0f7_xUiaUsEwoS_bbu2WstcvDFz&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1ih40s0f7_xUiaUsEwoS_bbu2WstcvDFz/view?usp=drivesdk" },
+          { id: 5, question: "การขยายพันธุ์พืชวิธีใดทำให้ได้ต้นใหม่ที่มีลักษณะทางพันธุกรรมแตกต่างจากต้นแม่?", options: { A: "การตอนกิ่ง", B: "การเพาะเมล็ด", C: "การเพาะเลี้ยงเนื้อเยื่อ" }, correct: "B", explanation: "B. การเพาะเมล็ด — เมล็ดเกิดจากการสืบพันธุ์แบบอาศัยเพศ (การปฏิสนธิ) ทำให้เกิดการแปรผันทางพันธุกรรม ต่างจากการตอนกิ่งหรือเพาะเลี้ยงเนื้อเยื่อที่เหมือนต้นแม่ทุกประการ", imageUrl: "https://drive.google.com/thumbnail?id=1vVKYAvhifpilnwqCu2Z5IPEAR_pge53N&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1vVKYAvhifpilnwqCu2Z5IPEAR_pge53N/view?usp=drivesdk" },
+          { id: 6, question: "หลอดเลือดชนิดใดนำเลือดที่มีออกซิเจนสูงออกจากหัวใจไปเลี้ยงร่างกาย?", options: { A: "หลอดเลือดเวน", B: "หลอดเลือดอาร์เตอรี", C: "หลอดเลือดฝอย" }, correct: "B", explanation: "B. หลอดเลือดอาร์เตอรี — อาร์เตอรีนำเลือดออกจากหัวใจ (ส่วนใหญ่มีออกซิเจนสูง ยกเว้นพัลโมนารีอาร์เตอรี) มีผนังหนาและยืดหยุ่นสูงเพื่อรับแรงดันเลือด", imageUrl: "https://drive.google.com/thumbnail?id=1GBLBZKjKZ5TF2MhiLgwF0CFbi9LfOn8Z&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1GBLBZKjKZ5TF2MhiLgwF0CFbi9LfOn8Z/view?usp=drivesdk" },
+          { id: 7, question: "หัวใจห้องใดทำหน้าที่สูบฉีดเลือดไปเลี้ยงส่วนต่างๆ ของร่างกาย?", options: { A: "ห้องบนซ้าย", B: "ห้องล่างขวา", C: "ห้องล่างซ้าย" }, correct: "C", explanation: "C. ห้องล่างซ้าย — หัวใจห้องล่างซ้ายมีผนังกล้ามเนื้อหนาที่สุด เพื่อสร้างแรงดันสูงในการสูบฉีดเลือดแดงไปเลี้ยงทั่วร่างกาย", imageUrl: "https://drive.google.com/thumbnail?id=1XPQBNoUM9LGzg4DsYSNGSLF1hGZ4z6IL&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1XPQBNoUM9LGzg4DsYSNGSLF1hGZ4z6IL/view?usp=drivesdk" },
+          { id: 8, question: "ขณะหายใจเข้า กล้ามเนื้อกะบังลมและกระดูกซี่โครงเปลี่ยนแปลงอย่างไร?", options: { A: "กะบังลมหดตัว ซี่โครงยกตัวสูงขึ้น", B: "กะบังลมคลายตัว ซี่โครงลดต่ำลง", C: "กะบังลมหดตัว ซี่โครงลดต่ำลง" }, correct: "A", explanation: "A. กะบังลมหดตัว ซี่โครงยกตัวสูงขึ้น — การหายใจเข้าทำให้ปริมาตรช่องอกเพิ่มขึ้น ความดันอากาศในปอดลดต่ำกว่าภายนอก อากาศจึงไหลเข้าสู่ปอด", imageUrl: "https://drive.google.com/thumbnail?id=1ObZ39ocWCh9lFS7ktSjg9mLz9FnKN-Mf&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1ObZ39ocWCh9lFS7ktSjg9mLz9FnKN-Mf/view?usp=drivesdk" },
+          { id: 9, question: "การแลกเปลี่ยนแก๊สในปอดเกิดขึ้นที่บริเวณใด?", options: { A: "หลอดลม", B: "ขั้วปอด", C: "ถุงลมปอด" }, correct: "C", explanation: "C. ถุงลมปอด — ถุงลมปอด (Alveoli) มีผนังบางมากและมีหลอดเลือดฝอยล้อมรอบจำนวนมาก จึงแลกเปลี่ยนแก๊สออกซิเจนและคาร์บอนไดออกไซด์ด้วยการแพร่ได้รวดเร็ว", imageUrl: "https://drive.google.com/thumbnail?id=1J3Z5u8ecFQlxSD1Nz1JNDsfxCYOWaVwh&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1J3Z5u8ecFQlxSD1Nz1JNDsfxCYOWaVwh/view?usp=drivesdk" },
+          { id: 10, question: "อวัยวะใดทำหน้าที่กรองของเสียออกจากเลือดเพื่อสร้างปัสสาวะ?", options: { A: "ตับ", B: "ไต", C: "กระเพาะปัสสาวะ" }, correct: "B", explanation: "B. ไต — ไตมีหน่วยไต (Nephron) ทำหน้าที่กรองของเสีย เช่น ยูเรีย ออกจากเลือดและดูดกลับสารที่มีประโยชน์", imageUrl: "https://drive.google.com/thumbnail?id=140-9d7Q3SswHqhOGo5LZWvMZtWC1-egq&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/140-9d7Q3SswHqhOGo5LZWvMZtWC1-egq/view?usp=drivesdk" },
+          { id: 11, question: "เอนไซม์อะไมเลสในน้ำลายย่อยสารอาหารประเภทใด?", options: { A: "คาร์โบไฮเดรต", B: "โปรตีน", C: "ไขมัน" }, correct: "A", explanation: "A. คาร์โบไฮเดรต — เอนไซม์อะไมเลสย่อยแป้ง (คาร์โบไฮเดรตเชิงซ้อน) ให้กลายเป็นน้ำตาลมอลโทสตั้งแต่ในช่องปาก", imageUrl: "https://drive.google.com/thumbnail?id=1BP8OPw-vrywqBmRdli-Ir5GQicWrRR3R&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1BP8OPw-vrywqBmRdli-Ir5GQicWrRR3R/view?usp=drivesdk" },
+          { id: 12, question: "การดูดซึมสารอาหารส่วนใหญ่เกิดขึ้นที่อวัยวะใด?", options: { A: "กระเพาะอาหาร", B: "ลำไส้เล็ก", C: "ลำไส้ใหญ่" }, correct: "B", explanation: "B. ลำไส้เล็ก — ลำไส้เล็กมีความยาวมากและมีวิลไล (Villi) ช่วยเพิ่มพื้นที่ผิวในการดูดซึมสารอาหารที่ย่อยสมบูรณ์แล้วเข้าสู่กระแสเลือด", imageUrl: "https://drive.google.com/thumbnail?id=1b4yg8y7_62Um3Wg8KbSEByj84FK6C_7L&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1b4yg8y7_62Um3Wg8KbSEByj84FK6C_7L/view?usp=drivesdk" },
+          { id: 13, question: "น้ำดีที่สร้างจากตับมีหน้าที่หลักอย่างไร?", options: { A: "ย่อยโปรตีนให้เป็นกรดอะมิโน", B: "ทำให้ไขมันแตกตัวเป็นเม็ดเล็กๆ", C: "เปลี่ยนแป้งให้เป็นน้ำตาลมอลโทส" }, correct: "B", explanation: "B. ทำให้ไขมันแตกตัวเป็นเม็ดเล็กๆ — น้ำดีไม่ใช่เอนไซม์ แต่ทำหน้าที่ตีไขมันให้แตกตัว (Emulsification) เพื่อให้เอนไซม์ไลเพสย่อยไขมันได้ง่ายขึ้น", imageUrl: "https://drive.google.com/thumbnail?id=14HPcQqsoxGh_z0cqbLrkeqwR2TAJOEHS&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/14HPcQqsoxGh_z0cqbLrkeqwR2TAJOEHS/view?usp=drivesdk" },
+          { id: 14, question: "การปฏิสนธิของมนุษย์เกิดขึ้นที่บริเวณใด?", options: { A: "มดลูก", B: "รังไข่", C: "ท่อนำไข่" }, correct: "C", explanation: "C. ท่อนำไข่ — อสุจิจะเดินทางผ่านมดลูกเข้าไปปฏิสนธิกับเซลล์ไข่บริเวณท่อนำไข่ (ปีกมดลูก) ส่วนต้น แล้วจึงเคลื่อนมาฝังตัวที่ผนังมดลูก", imageUrl: "https://drive.google.com/thumbnail?id=1_vdGLM9nEB6XSOrQaJS9BbhrcctkAI26&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1_vdGLM9nEB6XSOrQaJS9BbhrcctkAI26/view?usp=drivesdk" },
+          { id: 15, question: "ฮอร์โมนเพศชายที่ควบคุมลักษณะความเป็นชายคือข้อใด?", options: { A: "อีสโทรเจน", B: "เทสโทสเทอโรน", C: "โพรเจสเทอโรน" }, correct: "B", explanation: "B. เทสโทสเทอโรน — อัณฑะสร้างฮอร์โมนเทสโทสเทอโรน ควบคุมการเกิดหนวดเครา เสียงแตก และกล้ามเนื้อในเพศชาย ส่วนอีสโทรเจนและโพรเจสเทอโรนเป็นฮอร์โมนเพศหญิง", imageUrl: "https://drive.google.com/thumbnail?id=10dc09hTn5v0pjhVEjfNgGiqNiZ80-9PI&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/10dc09hTn5v0pjhVEjfNgGiqNiZ80-9PI/view?usp=drivesdk" },
+          { id: 16, question: "หน่วยพื้นฐานที่ควบคุมลักษณะทางพันธุกรรมบนโครโมโซมคืออะไร?", options: { A: "ยีน", B: "เซลล์", C: "นิวเคลียส" }, correct: "A", explanation: "A. ยีน — ยีน (Gene) คือช่วงหนึ่งของสาย DNA บนโครโมโซม ที่ทำหน้าที่กำหนดลักษณะทางพันธุกรรมต่างๆ ของสิ่งมีชีวิต", imageUrl: "https://drive.google.com/thumbnail?id=1U5Rr_fYALvXMAi5TqWUVk9vIYwe43pkp&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1U5Rr_fYALvXMAi5TqWUVk9vIYwe43pkp/view?usp=drivesdk" },
+          { id: 17, question: "โครโมโซมเพศของมนุษย์เพศชายปกติคือข้อใด?", options: { A: "44 + XX", B: "44 + XY", C: "46 + XY" }, correct: "B", explanation: "B. 44 + XY — มนุษย์มีโครโมโซม 46 แท่ง แบ่งเป็นโครโมโซมร่างกาย 44 แท่ง และโครโมโซมเพศ 2 แท่ง (ชาย = XY, หญิง = XX)", imageUrl: "https://drive.google.com/thumbnail?id=1cy-UYESbo4ecQbTE6n7gpwBRxmZTWh4y&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1cy-UYESbo4ecQbTE6n7gpwBRxmZTWh4y/view?usp=drivesdk" },
+          { id: 18, question: "โรคทางพันธุกรรมใดเกิดจากความผิดปกติของจำนวนโครโมโซมคู่ที่ 21 เกินมา 1 แท่ง?", options: { A: "โรคธาลัสซีเมีย", B: "โรคตาบอดสี", C: "กลุ่มอาการดาวน์" }, correct: "C", explanation: "C. กลุ่มอาการดาวน์ — กลุ่มอาการดาวน์เกิดจากโครโมโซมคู่ที่ 21 เกินมา 1 แท่ง (รวมเป็น 47 แท่ง) ส่วนธาลัสซีเมียและตาบอดสีเกิดจากความผิดปกติระดับยีน", imageUrl: "https://drive.google.com/thumbnail?id=18zEirZLk3DAOEUWlpzYhMiQYklRZIk3d&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/18zEirZLk3DAOEUWlpzYhMiQYklRZIk3d/view?usp=drivesdk" },
+          { id: 19, question: "ข้อใดจัดเป็นสิ่งมีชีวิตดัดแปรพันธุกรรม (GMOs)?", options: { A: "กล้วยไม้จากการเพาะเลี้ยงเนื้อเยื่อ", B: "มะละกอต้านทานไวรัสจากการตัดต่อยีน", C: "สุนัขพันธุ์ผสมจากการผสมข้ามสายพันธุ์" }, correct: "B", explanation: "B. มะละกอต้านทานไวรัสจากการตัดต่อยีน — GMOs คือสิ่งมีชีวิตที่ได้รับการดัดแปลงสารพันธุกรรมด้วยเทคนิคพันธุวิศวกรรม (ตัดต่อยีนข้ามสายพันธุ์)", imageUrl: "https://drive.google.com/thumbnail?id=1vY648L41T_HkQZfnVvuxbRNRsTc-Jyhw&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1vY648L41T_HkQZfnVvuxbRNRsTc-Jyhw/view?usp=drivesdk" },
+          { id: 20, question: "ความสัมพันธ์ระหว่าง \"ฉลามกับเหาฉลาม\" เป็นความสัมพันธ์แบบใด?", options: { A: "ภาวะอิงอาศัย (+/0)", B: "ภาวะพึ่งพากัน (+/+)", C: "ภาวะปรสิต (+/-)" }, correct: "A", explanation: "A. ภาวะอิงอาศัย (+/0) — เหาฉลามเกาะติดไปกับฉลามเพื่อกินเศษอาหารและอาศัยการเคลื่อนที่โดยไม่ทำอันตรายฉลาม (เหาฉลามได้ประโยชน์ ฉลามไม่ได้และไม่เสียประโยชน์)", imageUrl: "https://drive.google.com/thumbnail?id=1D0IcNZerjf0mgOMP_KxXllvLXvEeIMCA&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1D0IcNZerjf0mgOMP_KxXllvLXvEeIMCA/view?usp=drivesdk" },
+          { id: 21, question: "ข้อใดคือความสัมพันธ์แบบภาวะพึ่งพากัน (ต้องอยู่ร่วมกันตลอดชีวิต)?", options: { A: "ผึ้งกับดอกไม้", B: "ราและสาหร่ายในไลเคน", C: "นกเอี้ยงกับควาย" }, correct: "B", explanation: "B. ราและสาหร่ายในไลเคน — ไลเคนเป็นการอยู่ร่วมกันของรา (ให้ความชื้น) และสาหร่าย (สังเคราะห์ด้วยแสงสร้างอาหาร) หากแยกจากกันจะไม่สามารถดำรงชีวิตอยู่ได้", imageUrl: "https://drive.google.com/thumbnail?id=1qJM3yHHbAAoatYnxIaizdaQ8KE3IGNkx&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1qJM3yHHbAAoatYnxIaizdaQ8KE3IGNkx/view?usp=drivesdk" },
+          { id: 22, question: "ในห่วงโซ่อาหาร สิ่งมีชีวิตกลุ่มใดทำหน้าที่เป็นผู้ผลิต?", options: { A: "พืชสีเขียวและสาหร่าย", B: "เห็ดและรา", C: "แบคทีเรียย่อยสลาย" }, correct: "A", explanation: "A. พืชสีเขียวและสาหร่าย — ผู้ผลิตสามารถเปลี่ยนพลังงานแสงให้เป็นพลังงานเคมีในรูปอาหารผ่านกระบวนการสังเคราะห์ด้วยแสง", imageUrl: "https://drive.google.com/thumbnail?id=1Z8YRO-TVk5ZCqFDN5yIfLg9a_jdhHLxX&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1Z8YRO-TVk5ZCqFDN5yIfLg9a_jdhHLxX/view?usp=drivesdk" },
+          { id: 23, question: "พลังงานที่ถ่ายทอดจากผู้ผลิตไปยังผู้บริโภคลำดับถัดไป คิดเป็นประมาณร้อยละเท่าใด?", options: { A: "0.01", B: "0.1", C: "0.5" }, correct: "B", explanation: "B. 10% — ตามกฎ 10% พลังงานจะถูกถ่ายทอดไปยังผู้บริโภคลำดับถัดไปเพียงประมาณ 10% ส่วนอีก 90% สูญเสียไปในรูปความร้อนและกิจกรรมต่างๆ", imageUrl: "https://drive.google.com/thumbnail?id=1Y2oH6Hp4vGaWQHoH_BM6YQlh5oWaXpT9&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1Y2oH6Hp4vGaWQHoH_BM6YQlh5oWaXpT9/view?usp=drivesdk" },
+          { id: 24, question: "สิ่งมีชีวิตกลุ่มใดทำหน้าที่หมุนเวียนสารอินทรีย์กลับคืนสู่ระบบนิเวศ?", options: { A: "ผู้บริโภคซากพืชซากสัตว์", B: "ผู้บริโภคลำดับสูงสุด", C: "ผู้ย่อยสลายสารอินทรีย์" }, correct: "C", explanation: "C. ผู้ย่อยสลายสารอินทรีย์ — เช่น แบคทีเรีย เห็ด รา ทำหน้าที่ปล่อยเอนไซม์ย่อยซากสิ่งมีชีวิตให้กลายเป็นแร่ธาตุกลับคืนสู่ดินและอากาศ", imageUrl: "https://drive.google.com/thumbnail?id=1Q8qcszO5rl_4jgTLIqNh-EroZsnrlMgm&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1Q8qcszO5rl_4jgTLIqNh-EroZsnrlMgm/view?usp=drivesdk" },
+          { id: 25, question: "แก๊สชนิดใดในบรรยากาศที่พืชไม่สามารถนำไปใช้ได้โดยตรง ต้องอาศัยแบคทีเรียในปมรากถั่วช่วยตรึง?", options: { A: "ไนโตรเจน", B: "ออกซิเจน", C: "คาร์บอนไดออกไซด์" }, correct: "A", explanation: "A. ไนโตรเจน — แก๊สไนโตรเจนในอากาศมีพันธะที่แข็งแรง พืชดูดไปใช้ตรงๆ ไม่ได้ ต้องอาศัยแบคทีเรียไรโซเบียมในปมรากพืชตระกูลถั่วเปลี่ยนให้อยู่ในรูปแอมโมเนียหรือไนเตรต", imageUrl: "https://drive.google.com/thumbnail?id=1G4yF0T9YqFbAP4Hgk-eTtndJQ_nd-tJ9&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1G4yF0T9YqFbAP4Hgk-eTtndJQ_nd-tJ9/view?usp=drivesdk" },
+          { id: 26, question: "เม็ดเลือดชนิดใดทำหน้าที่ต่อสู้และทำลายเชื้อโรคในร่างกาย?", options: { A: "เม็ดเลือดแดง", B: "เม็ดเลือดขาว", C: "เกล็ดเลือด" }, correct: "B", explanation: "B. เม็ดเลือดขาว — เม็ดเลือดขาวทำหน้าที่กำจัดเชื้อโรคและสิ่งแปลกปลอม โดยการโอบล้อมทำลายหรือสร้างแอนติบอดี", imageUrl: "https://drive.google.com/thumbnail?id=1lYjCHQILMHNbYfSNK-wvOouygYUo1F8z&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1lYjCHQILMHNbYfSNK-wvOouygYUo1F8z/view?usp=drivesdk" },
+          { id: 27, question: "สารใดในเลือดช่วยให้เลือดแข็งตัวเมื่อเกิดบาดแผล?", options: { A: "พลาสมา", B: "เกล็ดเลือด", C: "ฮีโมโกลบิน" }, correct: "B", explanation: "B. เกล็ดเลือด — เกล็ดเลือดเป็นชิ้นส่วนของเซลล์ที่ช่วยสร้างเส้นใยไฟบรินมาสานกันเป็นร่างแหอุดปากแผล ทำให้เลือดหยุดไหล", imageUrl: "https://drive.google.com/thumbnail?id=1sAmzikpkpAvFpiW-Y7ONAtIS8LSh0ZbM&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1sAmzikpkpAvFpiW-Y7ONAtIS8LSh0ZbM/view?usp=drivesdk" },
+          { id: 28, question: "เซลล์คุม (Guard cell) ทำหน้าที่ควบคุมการเปิด-ปิดของโครงสร้างใดในใบพืช?", options: { A: "ปากใบ", B: "ท่อลำเลียงน้ำ", C: "ท่อลำเลียงอาหาร" }, correct: "A", explanation: "A. ปากใบ — เซลล์คุมคู่หนึ่งจะประกบกันเป็นปากใบ ทำหน้าที่ควบคุมการคายน้ำและการแลกเปลี่ยนแก๊สของพืช", imageUrl: "https://drive.google.com/thumbnail?id=1RssLymDCjhM9pK2ybbs986jYt1_K1VY9&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1RssLymDCjhM9pK2ybbs986jYt1_K1VY9/view?usp=drivesdk" },
+          { id: 29, question: "พืชลำเลียงน้ำและแร่ธาตุจากรากขึ้นสู่ยอดผ่านเนื้อเยื่อใด?", options: { A: "โฟลเอ็ม (Phloem)", B: "ไซเล็ม (Xylem)", C: "แคมเบียม (Cambium)" }, correct: "B", explanation: "B. ไซเล็ม (Xylem) — ไซเล็มเป็นท่อลำเลียงน้ำและแร่ธาตุจากรากขึ้นสู่ส่วนต่างๆ ส่วนโฟลเอ็มลำเลียงอาหารที่สังเคราะห์ได้จากใบไปเลี้ยงทั่วต้น", imageUrl: "https://drive.google.com/thumbnail?id=12Ao_bef9fMY-vIOxrqQ93ABkh5B3F1jT&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/12Ao_bef9fMY-vIOxrqQ93ABkh5B3F1jT/view?usp=drivesdk" },
+          { id: 30, question: "ข้อใดกล่าวถูกต้องเกี่ยวกับการหายใจระดับเซลล์?", options: { A: "ใช้น้ำตาลกลูโคสและออกซิเจนเพื่อให้ได้พลังงาน", B: "ใช้แก๊สคาร์บอนไดออกไซด์และน้ำเพื่อสร้างน้ำตาล", C: "เกิดขึ้นเฉพาะในเซลล์พืชที่มีคลอโรฟิลล์เท่านั้น" }, correct: "A", explanation: "A. ใช้น้ำตาลกลูโคสและออกซิเจนเพื่อให้ได้พลังงาน — การหายใจระดับเซลล์เกิดขึ้นในไมโทคอนเดรียของสิ่งมีชีวิตทุกชนิด เพื่อสลายสารอาหารให้ได้พลังงาน ATP ไปใช้ในกิจกรรมของเซลล์", imageUrl: "https://drive.google.com/thumbnail?id=1-7xmEf33youxVRx6E8UY94jFM_o767Gs&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1-7xmEf33youxVRx6E8UY94jFM_o767Gs/view?usp=drivesdk" }
+        ],
+        unit2: [
+          { id: 31, question: "ปัจจัยใดทำให้สภาพละลายได้ของแก๊สในน้ำเพิ่มขึ้น?", options: { A: "เพิ่มอุณหภูมิ และลดความดัน", B: "ลดอุณหภูมิ และเพิ่มความดัน", C: "เพิ่มอุณหภูมิ และเพิ่มความดัน" }, correct: "B", explanation: "B. ลดอุณหภูมิ และเพิ่มความดัน — แก๊สจะละลายในของเหลวได้ดีขึ้นเมื่ออุณหภูมิต่ำ (โมเลกุลแก๊สเคลื่อนที่ช้าลง) และความดันสูง (ช่วยอัดแก๊สลงในน้ำ เหมือนการผลิตน้ำอัดลม)", imageUrl: "https://drive.google.com/thumbnail?id=1mQPIZk6KxDM2HIbKQ2_fR60hj6Y7sewA&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1mQPIZk6KxDM2HIbKQ2_fR60hj6Y7sewA/view?usp=drivesdk" },
+          { id: 32, question: "สารละลายน้ำเกลือเข้มข้นร้อยละ 15 โดยมวลต่อปริมาตร หมายความว่าอย่างไร?", options: { A: "สารละลาย 100 ลบ.ซม. มีเกลือละลายอยู่ 15 กรัม", B: "น้ำ 100 ลบ.ซม. มีเกลือละลายอยู่ 15 กรัม", C: "สารละลาย 100 กรัม มีเกลือละลายอยู่ 15 ลบ.ซม." }, correct: "A", explanation: "A. สารละลาย 100 ลบ.ซม. มีเกลือละลายอยู่ 15 กรัม — ร้อยละโดยมวลต่อปริมาตร (% w/v) คือมวลของตัวละลาย (กรัม) ในปริมาตรของสารละลายทั้งหมด 100 ลูกบาศก์เซนติเมตร", imageUrl: "https://drive.google.com/thumbnail?id=1XdX7mfKhRnNksOpqpDaWu8_Jghup9Qb6&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1XdX7mfKhRnNksOpqpDaWu8_Jghup9Qb6/view?usp=drivesdk" },
+          { id: 33, question: "การเปลี่ยนสถานะจาก \"ของแข็งกลายเป็นแก๊ส\" โดยไม่ผ่านสถานะของเหลว เรียกว่าอะไร?", options: { A: "การระเหย", B: "การควบแน่น", C: "การระเหิด" }, correct: "C", explanation: "C. การระเหิด — การเปลี่ยนจากของแข็งเป็นแก๊สโดยตรง เช่น ลูกเหม็น น้ำแข็งแห้ง การบูร", imageUrl: "https://drive.google.com/thumbnail?id=1ZfTc-AgJFphaXOzWolXA6m1ENofPLTGN&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1ZfTc-AgJFphaXOzWolXA6m1ENofPLTGN/view?usp=drivesdk" },
+          { id: 34, question: "การถ่ายโอนความร้อนวิธีใดไม่ต้องอาศัยตัวกลางในการเคลื่อนที่?", options: { A: "การนำความร้อน", B: "การแผ่รังสีความร้อน", C: "การพาความร้อน" }, correct: "B", explanation: "B. การแผ่รังสีความร้อน — การแผ่รังสีความร้อนเป็นการส่งผ่านพลังงานในรูปคลื่นแม่เหล็กไฟฟ้า (รังสีอินฟราเรด) จึงเคลื่อนที่ผ่านสุญญากาศได้ เช่น ความร้อนจากดวงอาทิตย์มาถึงโลก", imageUrl: "https://drive.google.com/thumbnail?id=1DlS1B5KArMczX8J3wINMSFoWrHQul5Ny&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1DlS1B5KArMczX8J3wINMSFoWrHQul5Ny/view?usp=drivesdk" },
+          { id: 35, question: "เมื่อผสมน้ำร้อนและน้ำเย็นเข้าด้วยกัน จนมีอุณหภูมิเท่ากัน เรียกภาวะนี้ว่าอะไร?", options: { A: "สมดุลความร้อน", B: "ความจุความร้อนจำเพาะ", C: "ความร้อนแฝง" }, correct: "A", explanation: "A. สมดุลความร้อน — เมื่อวัตถุ 2 ชนิดที่มีอุณหภูมิต่างกันสัมผัสกัน ความร้อนจะถ่ายโอนจากอุณหภูมิสูงไปต่ำจนอุณหภูมิเท่ากันและหยุดถ่ายโอนความร้อน", imageUrl: "https://drive.google.com/thumbnail?id=1lQafOHTMyn6L4WYUagJ-enVj9QnFpZGr&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1lQafOHTMyn6L4WYUagJ-enVj9QnFpZGr/view?usp=drivesdk" },
+          { id: 36, question: "วัตถุเคลื่อนที่เป็นรูปครึ่งวงกลมรัศมี 7 เมตร การกระจัดมีค่าเท่าใด?", options: { A: "7 เมตร", B: "14 เมตร", C: "22 เมตร" }, correct: "B", explanation: "B. 14 เมตร — การกระจัดคือระยะทางเส้นตรงจากจุดเริ่มต้นไปยังจุดสุดท้าย ซึ่งเส้นผ่านศูนย์กลางของครึ่งวงกลมมีค่าเท่ากับ 2r = 2 x 7 = 14 เมตร", imageUrl: "https://drive.google.com/thumbnail?id=1UXU_JadhvkGSCc4h1Bvvv8z5P5c2twSd&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1UXU_JadhvkGSCc4h1Bvvv8z5P5c2twSd/view?usp=drivesdk" },
+          { id: 37, question: "ปริมาณใดจัดเป็นปริมาณเวกเตอร์ทั้งหมด?", options: { A: "ระยะทาง, อัตราเร็ว, มวล", B: "เวลา, อุณหภูมิ, พลังงาน", C: "การกระจัด, ความเร็ว, แรง" }, correct: "C", explanation: "C. การกระจัด, ความเร็ว, แรง — ปริมาณเวกเตอร์เป็นปริมาณที่ต้องบอกทั้งขนาดและทิศทาง ส่วนระยะทาง อัตราเร็ว มวล เวลา อุณหภูมิ พลังงาน เป็นปริมาณสเกลาร์", imageUrl: "https://drive.google.com/thumbnail?id=13XiZXt1aq0yUQ9Y5-rZGE8UM5x-vkj2b&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/13XiZXt1aq0yUQ9Y5-rZGE8UM5x-vkj2b/view?usp=drivesdk" },
+          { id: 38, question: "แรงเสียดทานมีทิศทางอย่างไรเมื่อเทียบกับทิศทางการเคลื่อนที่ของวัตถุ?", options: { A: "ทิศทางเดียวกันเสมอ", B: "ทิศทางตรงกันข้ามเสมอ", C: "ตั้งฉากกับการเคลื่อนที่เสมอ" }, correct: "B", explanation: "B. ทิศทางตรงกันข้ามเสมอ — แรงเสียดทานเป็นแรงต้านการเคลื่อนที่ที่เกิดขึ้นระหว่างผิวสัมผัสของวัตถุ จึงมีทิศตรงข้ามกับทิศที่วัตถุเคลื่อนที่หรือพยายามจะเคลื่อนที่เสมอ", imageUrl: "https://drive.google.com/thumbnail?id=1vROoUvGzeAdkj5vKq5b7DCymp0pNHRvM&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1vROoUvGzeAdkj5vKq5b7DCymp0pNHRvM/view?usp=drivesdk" },
+          { id: 39, question: "คานอยู่ในสภาวะสมดุลต่อการหมุน เมื่อใด?", options: { A: "โมเมนต์ทวนเข็มนาฬิกาเท่ากับโมเมนต์ตามเข็มนาฬิกา", B: "แรงพยายามเท่ากับแรงต้านทาน", C: "ระยะทางจากจุดหมุนถึงแรงทั้งสองข้างเท่ากัน" }, correct: "A", explanation: "A. โมเมนต์ทวนเข็มนาฬิกาเท่ากับโมเมนต์ตามเข็มนาฬิกา — ตามหลักสมดุลต่อการหมุน ผลรวมของโมเมนต์ทวนเข็มต้องเท่ากับผลรวมของโมเมนต์ตามเข็ม คานจึงจะอยู่นิ่งไม่หมุน", imageUrl: "https://drive.google.com/thumbnail?id=1HzCd3by9QyJ8F4oXZx039_xluVL1Xy__&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1HzCd3by9QyJ8F4oXZx039_xluVL1Xy__/view?usp=drivesdk" },
+          { id: 40, question: "ข้อใดกล่าวถูกต้องเกี่ยวกับความดันของของเหลวชนิดเดียวกัน?", options: { A: "ยิ่งลึกมาก ความดันยิ่งน้อย", B: "ยิ่งลึกมาก ความดันยิ่งมาก", C: "ความดันเท่ากันทุกความลึก" }, correct: "B", explanation: "B. ยิ่งลึกมาก ความดันยิ่งมาก — ความดันของของเหลวแปรผันตรงกับความลึก (P = ρgh) ยิ่งอยู่ลึกน้ำหนักของของเหลวที่กดทับด้านบนยิ่งมาก", imageUrl: "https://drive.google.com/thumbnail?id=1uqdXOGk9J86scnEaN7Lo0K8p--EUo2Hn&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1uqdXOGk9J86scnEaN7Lo0K8p--EUo2Hn/view?usp=drivesdk" },
+          { id: 41, question: "วัตถุชิ้นหนึ่งจมน้ำ แสดงว่าความหนาแน่นของวัตถุเป็นอย่างไรเมื่อเทียบกับน้ำ?", options: { A: "มากกว่าน้ำ", B: "น้อยกว่าน้ำ", C: "เท่ากับน้ำ" }, correct: "A", explanation: "A. มากกว่าน้ำ — วัตถุที่มีความหนาแน่นมากกว่าของเหลวจะจมลงสู่ก้นภาชนะ เพราะน้ำหนักของวัตถุมากกว่าแรงพยุงสูงสุดของน้ำ", imageUrl: "https://drive.google.com/thumbnail?id=1xI5mtpZkKntqKGkNCNwg3SuJZxm-a7IX&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1xI5mtpZkKntqKGkNCNwg3SuJZxm-a7IX/view?usp=drivesdk" },
+          { id: 42, question: "ตามหลักของอาร์คิมิดีส แรงพยุงของของเหลวมีค่าเท่ากับข้อใด?", options: { A: "น้ำหนักของวัตถุทั้งหมด", B: "ปริมาตรของของเหลวทั้งหมด", C: "น้ำหนักของของเหลวที่ถูกวัตถุแทนที่" }, correct: "C", explanation: "C. น้ำหนักของของเหลวที่ถูกวัตถุแทนที่ — หลักของอาร์คิมิดีสระบุว่า เมื่อวัตถุจมในของเหลวทั้งก้อนหรือบางส่วน จะมีแรงพยุงกระทำต่อวัตถุมีขนาดเท่ากับน้ำหนักของของเหลวส่วนที่ถูกวัตถุแทนที่", imageUrl: "https://drive.google.com/thumbnail?id=1Xyq7veVZPlM_7jTo2auyLKgntDm3_otO&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1Xyq7veVZPlM_7jTo2auyLKgntDm3_otO/view?usp=drivesdk" },
+          { id: 43, question: "ข้อใดไม่เกิดงานทางวิทยาศาสตร์?", options: { A: "แบกกระสอบข้าวเดินไปตามพื้นราบ", B: "ยกกล่องขึ้นวางบนชั้นหนังสือ", C: "ลากกระเป๋าเดินทางไปตามพื้น" }, correct: "A", explanation: "A. แบกกระสอบข้าวเดินไปตามพื้นราบ — งานทางวิทยาศาสตร์ (W = Fs) จะเกิดขึ้นเมื่อแรงและระยะทางอยู่ในแนวเดียวกัน การแบกของเดินแนวราบ แรงยกตั้งฉากกับการเคลื่อนที่ งานจึงเป็นศูนย์", imageUrl: "https://drive.google.com/thumbnail?id=1TfbCS48YREIvqL3qrmNFVCuCOKS0NJig&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1TfbCS48YREIvqL3qrmNFVCuCOKS0NJig/view?usp=drivesdk" },
+          { id: 44, question: "เครื่องกลอย่างง่ายชนิดใดช่วยผ่อนแรงโดยอาศัยหลักการของพื้นเอียงที่พันรอบแกน?", options: { A: "รอกเดี่ยวตายตัว", B: "สกรู", C: "คานอันดับที่ 3" }, correct: "B", explanation: "B. สกรู — สกรู (ตะปูเกลียว) มีลักษณะเหมือนพื้นเอียงที่พันรอบแกน ช่วยผ่อนแรงในการเจาะหรือยกวัตถุหนัก", imageUrl: "https://drive.google.com/thumbnail?id=1LyD6aeE3zw42-aJxLWTp-pXwQA5S_q8w&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1LyD6aeE3zw42-aJxLWTp-pXwQA5S_q8w/view?usp=drivesdk" },
+          { id: 45, question: "ความสัมพันธ์ระหว่างความต่างศักย์ (V) กระแสไฟฟ้า (I) และความต้านทาน (R) ตามกฎของโอห์มคือข้อใด?", options: { A: "V = I / R", B: "I = V x R", C: "V = I x R" }, correct: "C", explanation: "C. V = I x R — กฎของโอห์มระบุว่า เมื่ออุณหภูมิคงที่ กระแสไฟฟ้า (I) จะแปรผันตรงกับความต่างศักย์ (V) และแปรผกผันกับความต้านทาน (R) เขียนสมการได้เป็น V = IR", imageUrl: "https://drive.google.com/thumbnail?id=1aqTdS6kvdyLz26zAWhMtiH11x8gmsskz&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1aqTdS6kvdyLz26zAWhMtiH11x8gmsskz/view?usp=drivesdk" },
+          { id: 46, question: "การต่อหลอดไฟฟ้าในบ้านเรือนนิยมต่อแบบใด?", options: { A: "แบบอนุกรม เพราะประหยัดสายไฟ", B: "แบบขนาน เพราะหากหลอดหนึ่งดับ หลอดอื่นยังสว่าง", C: "แบบผสม เพราะให้ความสว่างมากที่สุด" }, correct: "B", explanation: "B. แบบขนาน เพราะหากหลอดหนึ่งดับ หลอดอื่นยังสว่าง — การต่อแบบขนานทำให้เครื่องใช้ไฟฟ้าแต่ละตัวได้รับความต่างศักย์เท่ากับแหล่งกำเนิด (220 V) และทำงานเป็นอิสระต่อกัน", imageUrl: "https://drive.google.com/thumbnail?id=10r_Fb6wXuAakHJbk4gW3lL_3llazz7PN&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/10r_Fb6wXuAakHJbk4gW3lL_3llazz7PN/view?usp=drivesdk" },
+          { id: 47, question: "เครื่องใช้ไฟฟ้าขนาด 2,000 วัตต์ เปิดใช้งานนาน 3 ชั่วโมง จะใช้พลังงานไฟฟ้ากี่ยูนิต (หน่วย)?", options: { A: "6 ยูนิต", B: "600 ยูนิต", C: "6,000 ยูนิต" }, correct: "A", explanation: "A. 6 ยูนิต — สูตรคำนวณหน่วยไฟฟ้า: ยูนิต = (กำลังไฟฟ้า (วัตต์) / 1,000) x เวลา (ชั่วโมง) = (2,000 / 1,000) x 3 = 6 ยูนิต", imageUrl: "https://drive.google.com/thumbnail?id=1UVLGmBubPT34mIRKCetEOjUhNw7aAMVR&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1UVLGmBubPT34mIRKCetEOjUhNw7aAMVR/view?usp=drivesdk" },
+          { id: 48, question: "ข้อใดคือการเปลี่ยนแปลงทางเคมี?", options: { A: "การหลอมเหลวของน้ำแข็ง", B: "การละลายของน้ำตาลในน้ำ", C: "การเกิดสนิมเหล็ก" }, correct: "C", explanation: "C. การเกิดสนิมเหล็ก — สนิมเหล็กเกิดจากเหล็กทำปฏิกิริยากับออกซิเจนและความชื้น ได้สารใหม่คือเหล็กออกไซด์ที่มีสมบัติต่างจากเดิม ส่วนข้อ A และ B เป็นการเปลี่ยนแปลงทางกายภาพ", imageUrl: "https://drive.google.com/thumbnail?id=1tFKU9MMgb_xdSUhWUoxJ_veF5IwxQyHj&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1tFKU9MMgb_xdSUhWUoxJ_veF5IwxQyHj/view?usp=drivesdk" },
+          { id: 49, question: "กฎทรงมวลกล่าวว่าอย่างไรในการเกิดปฏิกิริยาเคมีในระบบปิด?", options: { A: "มวลสารตั้งต้นน้อยกว่ามวลผลิตภัณฑ์", B: "มวลสารตั้งต้นเท่ากับมวลผลิตภัณฑ์", C: "มวลสารตั้งต้นมากกว่ามวลผลิตภัณฑ์" }, correct: "B", explanation: "B. มวลสารตั้งต้นเท่ากับมวลผลิตภัณฑ์ — ตามกฎทรงมวล อะตอมของธาตุไม่สูญหายหรือเกิดขึ้นใหม่ในปฏิกิริยาเคมี มวลรวมก่อนและหลังเกิดปฏิกิริยาจึงเท่ากันเสมอ", imageUrl: "https://drive.google.com/thumbnail?id=1iiIn__bmF6QcQZvScnwR5CgS7nI3Hnhf&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1iiIn__bmF6QcQZvScnwR5CgS7nI3Hnhf/view?usp=drivesdk" },
+          { id: 50, question: "เมื่อผสมสาร A กับสาร B แล้วภาชนะเย็นลง แสดงว่าเป็นปฏิกิริยาแบบใด?", options: { A: "ปฏิกิริยาดูดความร้อน", B: "ปฏิกิริยาคายความร้อน", C: "ปฏิกิริยาสะเทิน" }, correct: "A", explanation: "A. ปฏิกิริยาดูดความร้อน — ปฏิกิริยาดูดความร้อนจะดึงพลังงานความร้อนจากสิ่งแวดล้อม (เช่น ภาชนะหรือน้ำ) เข้าไปใช้ในการเกิดปฏิกิริยา ทำให้สิ่งแวดล้อมมีอุณหภูมิลดลง", imageUrl: "https://drive.google.com/thumbnail?id=17HgMEguT2eN9TiZ8mR1Wlw4FyU1veyEG&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/17HgMEguT2eN9TiZ8mR1Wlw4FyU1veyEG/view?usp=drivesdk" },
+          { id: 51, question: "สารละลายกรดทำปฏิกิริยากับโลหะสังกะสี จะได้แก๊สชนิดใด?", options: { A: "แก๊สออกซิเจน", B: "แก๊สไฮโดรเจน", C: "แก๊สคาร์บอนไดออกไซด์" }, correct: "B", explanation: "B. แก๊สไฮโดรเจน — กรดทำปฏิกิริยากับโลหะบางชนิด เช่น สังกะสี แมกนีเซียม จะได้เกลือและแก๊สไฮโดรเจน ซึ่งติดไฟได้", imageUrl: "https://drive.google.com/thumbnail?id=1MUNQ1LMHzB2W-zXy8-Jyi6fUWxlTQCAa&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1MUNQ1LMHzB2W-zXy8-Jyi6fUWxlTQCAa/view?usp=drivesdk" },
+          { id: 52, question: "แก๊สชนิดใดเป็นสาเหตุหลักที่ทำให้เกิดฝนกรด?", options: { A: "แก๊สซัลเฟอร์ไดออกไซด์", B: "แก๊สมีเทน", C: "แก๊สโอโซน" }, correct: "A", explanation: "A. แก๊สซัลเฟอร์ไดออกไซด์ — แก๊สซัลเฟอร์ไดออกไซด์และออกไซด์ของไนโตรเจนจากการเผาไหม้เชื้อเพลิงฟอสซิล ทำปฏิกิริยากับน้ำฝนเกิดเป็นกรดซัลฟิวริกและกรดไนตริก", imageUrl: "https://drive.google.com/thumbnail?id=1iLA3qbz-cbKzmh4MmGbV8ZRy5SDuyyT1&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1iLA3qbz-cbKzmh4MmGbV8ZRy5SDuyyT1/view?usp=drivesdk" },
+          { id: 53, question: "คลื่นชนิดใดเป็นคลื่นแม่เหล็กไฟฟ้าทั้งหมด?", options: { A: "คลื่นเสียง, คลื่นน้ำ, คลื่นวิทยุ", B: "คลื่นแสง, รังสีเอกซ์, คลื่นไมโครเวฟ", C: "คลื่นในเส้นเชือก, คลื่นแผ่นดินไหว, รังสีอัลตราไวโอเลต" }, correct: "B", explanation: "B. คลื่นแสง, รังสีเอกซ์, คลื่นไมโครเวฟ — คลื่นแม่เหล็กไฟฟ้าไม่ต้องอาศัยตัวกลางในการเคลื่อนที่ ส่วนคลื่นเสียง คลื่นน้ำ คลื่นในเชือก เป็นคลื่นกลที่ต้องอาศัยตัวกลาง", imageUrl: "https://drive.google.com/thumbnail?id=1bjKSoSLFrwg2a-v9acwa6Th5YunM9oUN&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1bjKSoSLFrwg2a-v9acwa6Th5YunM9oUN/view?usp=drivesdk" },
+          { id: 54, question: "ปริมาณใดของคลื่นที่บอกถึงพลังงานของคลื่น?", options: { A: "ความยาวคลื่น", B: "ความถี่", C: "แอมพลิจูด" }, correct: "C", explanation: "C. แอมพลิจูด — แอมพลิจูดคือระยะกระจัดสูงสุดจากแนวสมดุล ยิ่งแอมพลิจูดมาก คลื่นยิ่งมีพลังงานมาก", imageUrl: "https://drive.google.com/thumbnail?id=18I9aBnoQ0q965eKZp8j6DtNRbZ25A6Yz&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/18I9aBnoQ0q965eKZp8j6DtNRbZ25A6Yz/view?usp=drivesdk" },
+          { id: 55, question: "กฎการสะท้อนของแสงกล่าวว่าอย่างไร?", options: { A: "มุมตกกระทบเท่ากับมุมสะท้อน", B: "มุมตกกระทบมากกว่ามุมสะท้อน", C: "มุมตกกระทบน้อยกว่ามุมสะท้อน" }, correct: "A", explanation: "A. มุมตกกระทบเท่ากับมุมสะท้อน — เมื่อแสงตกกระทบผิววัตถุ มุมตกกระทบ (วัดเทียบกับเส้นแนวฉาก) จะมีขนาดเท่ากับมุมสะท้อนเสมอ", imageUrl: "https://drive.google.com/thumbnail?id=1-T4fzjKHGGJ1Z1k7ziAONDxlrndBKF-r&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1-T4fzjKHGGJ1Z1k7ziAONDxlrndBKF-r/view?usp=drivesdk" },
+          { id: 56, question: "กระจกชนิดใดที่ให้ภาพเสมือนหัวตั้งขนาดเล็กกว่าวัตถุเสมอ จึงนิยมใช้เป็นกระจกมองข้างรถยนต์?", options: { A: "กระจกเงาราบ", B: "กระจกเงาเว้า", C: "กระจกเงานูน" }, correct: "C", explanation: "C. กระจกเงานูน — กระจกเงานูนช่วยกระจายแสง ทำให้เกิดภาพเสมือนหัวตั้งขนาดเล็กกว่าวัตถุ แต่เก็บภาพมุมกว้างได้มาก จึงเหมาะทำกระจกมองข้างรถ", imageUrl: "https://drive.google.com/thumbnail?id=16y_WyWpAjPut39x8uw5lQRO9JcTmo5_g&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/16y_WyWpAjPut39x8uw5lQRO9JcTmo5_g/view?usp=drivesdk" },
+          { id: 57, question: "เลนส์ชนิดใดใช้แก้ไขความผิดปกติของผู้ที่มีสายตาสั้น?", options: { A: "เลนส์เว้า", B: "เลนส์นูน", C: "เลนส์กาบกล้วย" }, correct: "A", explanation: "A. เลนส์เว้า — คนสายตาสั้นภาพจะตกก่อนถึงจอตา เลนส์เว้ามีสมบัติช่วยกระจายแสงให้ไปโฟกัสตกบนจอตาได้พอดี", imageUrl: "https://drive.google.com/thumbnail?id=1FoEhhgkMOj9YTjr_1wSn6xlDShCQyG8e&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1FoEhhgkMOj9YTjr_1wSn6xlDShCQyG8e/view?usp=drivesdk" },
+          { id: 58, question: "อุปกรณ์อิเล็กทรอนิกส์ใดยอมให้กระแสไฟฟ้าไหลผ่านได้เพียงทิศทางเดียว?", options: { A: "ตัวต้านทาน", B: "ไดโอด", C: "ตัวเก็บประจุ" }, correct: "B", explanation: "B. ไดโอด — ไดโอดทำจากสารกึ่งตัวนำ ยอมให้กระแสไฟฟ้าไหลผ่านได้ทิศทางเดียว จึงใช้แปลงไฟฟ้ากระแสสลับเป็นไฟฟ้ากระแสตรง", imageUrl: "https://drive.google.com/thumbnail?id=1ih036FO6PL8Gq1KGsNTQOGQRGvU2MuiH&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1ih036FO6PL8Gq1KGsNTQOGQRGvU2MuiH/view?usp=drivesdk" },
+          { id: 59, question: "อุปกรณ์ใดทำหน้าที่เก็บและคายประจุไฟฟ้าในวงจรอิเล็กทรอนิกส์?", options: { A: "ทรานซิสเตอร์", B: "ตัวเก็บประจุ", C: "หม้อแปลงไฟฟ้า" }, correct: "B", explanation: "B. ตัวเก็บประจุ — ตัวเก็บประจุ (Capacitor) ทำหน้าที่สะสมประจุไฟฟ้าและคายประจุออกมาเมื่อวงจรต้องการ ช่วยรักษาเสถียรภาพของแรงดันไฟฟ้า", imageUrl: "https://drive.google.com/thumbnail?id=11SLdMiQV_mN0fMTNa7c_FxIDt339901r&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/11SLdMiQV_mN0fMTNa7c_FxIDt339901r/view?usp=drivesdk" },
+          { id: 60, question: "ส่วนใดของดวงตาทำหน้าที่ปรับขนาดเพื่อควบคุมปริมาณแสงที่เข้าสู่ตา?", options: { A: "กระจกตา", B: "จอตา (เรตินา)", C: "ม่านตา" }, correct: "C", explanation: "C. ม่านตา — ม่านตา (Iris) ทำหน้าที่หดและขยายเพื่อปรับขนาดของรูม่านตา (Pupil) ให้แสงผ่านเข้าสู่เลนส์ตาในปริมาณที่เหมาะสม", imageUrl: "https://drive.google.com/thumbnail?id=1PLp26HdcjQtFUFkIrMs3y_Q74-fqcl0y&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1PLp26HdcjQtFUFkIrMs3y_Q74-fqcl0y/view?usp=drivesdk" }
+        ],
+        unit3: [
+          { id: 61, question: "แก๊สชนิดใดมีปริมาณมากที่สุดในบรรยากาศของโลก?", options: { A: "แก๊สออกซิเจน", B: "แก๊สไนโตรเจน", C: "แก๊สคาร์บอนไดออกไซด์" }, correct: "B", explanation: "B. แก๊สไนโตรเจน — บรรยากาศโลกประกอบด้วยแก๊สไนโตรเจนประมาณ 78% แก๊สออกซิเจน 21% และแก๊สอื่นๆ (เช่น อาร์กอน คาร์บอนไดออกไซด์) รวมกันประมาณ 1%", imageUrl: "https://drive.google.com/thumbnail?id=1wAP_H8UQzqFJ2hMonl7XlCJ5WAKtgM8T&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1wAP_H8UQzqFJ2hMonl7XlCJ5WAKtgM8T/view?usp=drivesdk" },
+          { id: 62, question: "บรรยากาศชั้นใดที่เกิดปรากฏการณ์ลมฟ้าอากาศ เช่น เมฆ ฝน พายุ?", options: { A: "โทรโพสเฟียร์", B: "สตราโตสเฟียร์", C: "มีโซสเฟียร์" }, correct: "A", explanation: "A. โทรโพสเฟียร์ — โทรโพสเฟียร์เป็นชั้นบรรยากาศที่ติดพื้นโลก มีไอน้ำและฝุ่นละอองมาก จึงเกิดปรากฏการณ์ทางลมฟ้าอากาศทั้งหมดในชั้นนี้", imageUrl: "https://drive.google.com/thumbnail?id=1dlVk7BUAclwZi4vNkxkl3u8mX2sULfHf&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1dlVk7BUAclwZi4vNkxkl3u8mX2sULfHf/view?usp=drivesdk" },
+          { id: 63, question: "ชั้นโอโซนที่ช่วยดูดกลืนรังสีอัลตราไวโอเลต (UV) อยู่ในบรรยากาศชั้นใด?", options: { A: "โทรโพสเฟียร์", B: "สตราโตสเฟียร์", C: "เทอร์โมสเฟียร์" }, correct: "B", explanation: "B. สตราโตสเฟียร์ — ชั้นสตราโตสเฟียร์มีความเข้มข้นของแก๊สโอโซนสูง ช่วยดูดซับรังสี UV ที่เป็นอันตรายต่อสิ่งมีชีวิต และเป็นชั้นที่เครื่องบินไอพ่นนิยมบินเพราะอากาศนิ่ง", imageUrl: "https://drive.google.com/thumbnail?id=1193VQYsHoLpora6qWpAljeVCYOH_B6db&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1193VQYsHoLpora6qWpAljeVCYOH_B6db/view?usp=drivesdk" },
+          { id: 64, question: "บรรยากาศชั้นใดช่วยเผาไหม้วัตถุนอกโลก (ดาวตก) ก่อนตกลงสู่พื้นโลก?", options: { A: "มีโซสเฟียร์", B: "เอกโซสเฟียร์", C: "สตราโตสเฟียร์" }, correct: "A", explanation: "A. มีโซสเฟียร์ — มีโซสเฟียร์เป็นชั้นที่มีอุณหภูมิลดต่ำลงมากและมีโมเลกุลอากาศที่เสียดสีกับวัตถุนอกโลกจนลุกไหม้กลายเป็นดาวตก", imageUrl: "https://drive.google.com/thumbnail?id=1eEVBIYpxArWv0-FbBtKKBgv6UWFxwRPD&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1eEVBIYpxArWv0-FbBtKKBgv6UWFxwRPD/view?usp=drivesdk" },
+          { id: 65, question: "เมื่อระดับความสูงจากพื้นโลกเพิ่มขึ้น ความกดอากาศจะเปลี่ยนแปลงอย่างไร?", options: { A: "เพิ่มขึ้น", B: "ลดลง", C: "คงที่เสมอ" }, correct: "B", explanation: "B. ลดลง — ยิ่งขึ้นที่สูง ความหนาแน่นของอากาศและน้ำหนักของลำอากาศที่กดทับลงมาจะลดน้อยลง ความกดอากาศจึงลดลงตามความสูง", imageUrl: "https://drive.google.com/thumbnail?id=1Yw4Cw_W8GrlaSDCjeUcMjcZJeEAiD4wZ&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1Yw4Cw_W8GrlaSDCjeUcMjcZJeEAiD4wZ/view?usp=drivesdk" },
+          { id: 66, question: "ลมเกิดจากความแตกต่างของปัจจัยใดเป็นสำคัญ?", options: { A: "ความชื้นสัมพัทธ์", B: "ความกดอากาศและอุณหภูมิ", C: "ปริมาณเมฆในท้องฟ้า" }, correct: "B", explanation: "B. ความกดอากาศและอุณหภูมิ — อากาศบริเวณที่มีอุณหภูมิสูงจะขยายตัวและลอยตัวขึ้น (ความกดอากาศต่ำ) ทำให้อากาศเย็นกว่า (ความกดอากาศสูง) เคลื่อนที่เข้ามาแทนที่ เกิดเป็นลม", imageUrl: "https://drive.google.com/thumbnail?id=1QjjYQFXllab9tvYI2u7xsnkNmlovH5PU&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1QjjYQFXllab9tvYI2u7xsnkNmlovH5PU/view?usp=drivesdk" },
+          { id: 67, question: "ลมบกพัดในเวลาใด และพัดจากทิศทางใด?", options: { A: "เวลากลางคืน พัดจากฝั่งออกสู่ทะเล", B: "เวลากลางวัน พัดจากทะเลเข้าสู่ฝั่ง", C: "เวลากลางคืน พัดจากทะเลเข้าสู่ฝั่ง" }, correct: "A", explanation: "A. เวลากลางคืน พัดจากฝั่งออกสู่ทะเล — เวลากลางคืนพื้นดินคายความร้อนเร็วกว่าพื้นน้ำ อากาศเหนือทะเลอุ่นกว่าจึงลอยตัวขึ้น อากาศเย็นจากบนฝั่งจึงพัดออกสู่ทะเล", imageUrl: "https://drive.google.com/thumbnail?id=1D1d8-KqlL81Sfk2Rf7FlIBHkiDc6AjLY&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1D1d8-KqlL81Sfk2Rf7FlIBHkiDc6AjLY/view?usp=drivesdk" },
+          { id: 68, question: "เครื่องมือใดใช้วัดความชื้นสัมพัทธ์ของอากาศ?", options: { A: "บารอมิเตอร์", B: "ไฮโกรมิเตอร์", C: "แอนีมอมิเตอร์" }, correct: "B", explanation: "B. ไฮโกรมิเตอร์ — ไฮโกรมิเตอร์ (Hygrometer) ใช้วัดความชื้นสัมพัทธ์ ส่วนบารอมิเตอร์ใช้วัดความกดอากาศ และแอนีมอมิเตอร์ใช้วัดอัตราเร็วลม", imageUrl: "https://drive.google.com/thumbnail?id=185wLoR_Nf4yiBtR4ASRboN3ePPrRi0aV&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/185wLoR_Nf4yiBtR4ASRboN3ePPrRi0aV/view?usp=drivesdk" },
+          { id: 69, question: "แก๊สชนิดใดเป็นตัวการสำคัญที่สุดที่ทำให้เกิดปรากฏการณ์เรือนกระจกและภาวะโลกร้อน?", options: { A: "แก๊สไนโตรเจน", B: "แก๊สอาร์กอน", C: "แก๊สคาร์บอนไดออกไซด์" }, correct: "C", explanation: "C. แก๊สคาร์บอนไดออกไซด์ — แก๊สคาร์บอนไดออกไซด์ที่เพิ่มขึ้นจากการเผาไหม้เชื้อเพลิงและตัดไม้ทำลายป่า ดูดซับรังสีความร้อนไว้ในบรรยากาศมากเกินไปจนเกิดภาวะโลกร้อน", imageUrl: "https://drive.google.com/thumbnail?id=1rRE9FWTXYB6mfyUSA-fj3AOAWlIyRlhR&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1rRE9FWTXYB6mfyUSA-fj3AOAWlIyRlhR/view?usp=drivesdk" },
+          { id: 70, question: "โครงสร้างโลกชั้นใดมีปริมาตรและมวลมากที่สุด?", options: { A: "เปลือกโลก", B: "เนื้อโลก", C: "แก่นโลก" }, correct: "B", explanation: "B. เนื้อโลก — เนื้อโลก (Mantle) มีความหนาประมาณ 2,900 กิโลเมตร คิดเป็นสัดส่วนปริมาตรประมาณ 80% ของปริมาตรโลกทั้งหมด", imageUrl: "https://drive.google.com/thumbnail?id=1oQ6Tk3714vOjqRucqP_pVKiOIsaRwqTN&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1oQ6Tk3714vOjqRucqP_pVKiOIsaRwqTN/view?usp=drivesdk" },
+          { id: 71, question: "แก่นโลกชั้นในมีสถานะเป็นอย่างไร?", options: { A: "ของแข็ง", B: "ของเหลวหนืด", C: "แก๊สร้อนจัด" }, correct: "A", explanation: "A. ของแข็ง — แก่นโลกชั้นในประกอบด้วยเหล็กและนิกเกิล แม้มีอุณหภูมิสูงมากแต่มีความกดดันมหาศาลบีบอัดไว้จึงมีสถานะเป็นของแข็ง ส่วนแก่นโลกชั้นนอกเป็นของเหลว", imageUrl: "https://drive.google.com/thumbnail?id=1MXbLibW4wBYeK5ET1NMQ2RnWT4Hv6Vd5&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1MXbLibW4wBYeK5ET1NMQ2RnWT4Hv6Vd5/view?usp=drivesdk" },
+          { id: 72, question: "หินชนิดใดเกิดจากการเย็นตัวและตกผลึกของแมกมาหรือลาวา?", options: { A: "หินตะกอน", B: "หินแปร", C: "หินอัคนี" }, correct: "C", explanation: "C. หินอัคนี — หินอัคนีเกิดจากการเย็นตัวของหินหนืด (แมกมาใต้โลกกลายเป็นหินอัคนีแทรกซอน เช่น หินแกรนิต; ลาวาบนผิวโลกกลายเป็นหินอัคนีพุ เช่น หินบะซอลต์)", imageUrl: "https://drive.google.com/thumbnail?id=12F-_ggKIfBSL0OqfhBygTWJproef38Kt&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/12F-_ggKIfBSL0OqfhBygTWJproef38Kt/view?usp=drivesdk" },
+          { id: 73, question: "ข้อใดจัดเป็นหินแปรทั้งหมด?", options: { A: "หินแกรนิต, หินบะซอลต์", B: "หินปูน, หินทราย", C: "หินอ่อน, หินชนวน" }, correct: "C", explanation: "C. หินอ่อน, หินชนวน — หินอ่อนแปรสภาพมาจากหินปูน และหินชนวนแปรสภาพมาจากหินดินดาน โดยอาศัยความร้อนและความดันสูงใต้เปลือกโลก", imageUrl: "https://drive.google.com/thumbnail?id=16KnyH6U3hDo6Rf4X7Z3Bzq96CpTELFRO&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/16KnyH6U3hDo6Rf4X7Z3Bzq96CpTELFRO/view?usp=drivesdk" },
+          { id: 74, question: "หินชนิดใดที่มักพบซากดึกดำบรรพ์ (ฟอสซิล) มากที่สุด?", options: { A: "หินตะกอน", B: "หินอัคนี", C: "หินแปร" }, correct: "A", explanation: "A. หินตะกอน — หินตะกอนเกิดจากการทับถมของตะกอนและซากสิ่งมีชีวิตในแอ่งน้ำโดยไม่ผ่านความร้อนสูง ซากสิ่งมีชีวิตจึงคงสภาพกลายเป็นฟอสซิลได้", imageUrl: "https://drive.google.com/thumbnail?id=1-mDNUzTwIOaTiJi0zj8u43sgtHUOBSAY&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1-mDNUzTwIOaTiJi0zj8u43sgtHUOBSAY/view?usp=drivesdk" },
+          { id: 75, question: "กระบวนการที่หินแตกหักผุพังอยู่กับที่โดยไม่เคลื่อนย้าย เรียกว่าอะไร?", options: { A: "การกร่อน", B: "การผุพังอยู่กับที่", C: "การพัดพา" }, correct: "B", explanation: "B. การผุพังอยู่กับที่ — การผุพังอยู่กับที่ (Weathering) คือการที่หินแตกสลายเป็นชิ้นเล็กลงจากลมฟ้าอากาศ น้ำ หรือสิ่งมีชีวิต โดยยังไม่ถูกพัดพาไปที่อื่น", imageUrl: "https://drive.google.com/thumbnail?id=1mX6I-ltYTkk-Xobv-SbP0xYJ0lR7ptiw&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1mX6I-ltYTkk-Xobv-SbP0xYJ0lR7ptiw/view?usp=drivesdk" },
+          { id: 76, question: "ดินชั้นใดมีความอุดมสมบูรณ์มากที่สุดเพราะมีฮิวมัสสะสมอยู่มาก?", options: { A: "ดินชั้น A (ดินชั้นบน)", B: "ดินชั้น B (ดินชั้นล่าง)", C: "ดินชั้น C (ชั้นหินผุ)" }, correct: "A", explanation: "A. ดินชั้น A (ดินชั้นบน) — ดินชั้นบนมีสีคล้ำเพราะมีอินทรียวัตถุและฮิวมัสจากการย่อยสลายซากพืชซากสัตว์สะสมอยู่มาก เหมาะแก่การเพาะปลูก", imageUrl: "https://drive.google.com/thumbnail?id=1v_U-34O602DGQdidDRnBogXO0-OsUMrG&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1v_U-34O602DGQdidDRnBogXO0-OsUMrG/view?usp=drivesdk" },
+          { id: 77, question: "แหล่งน้ำจืดบนโลกที่มนุษย์นำมาใช้ประโยชน์ได้มีปริมาณมากที่สุดอยู่ที่ใด?", options: { A: "แม่น้ำและทะเลสาบ", B: "น้ำใต้ดิน (น้ำบาดาล)", C: "ธารน้ำแข็งและพืดน้ำแข็ง" }, correct: "C", explanation: "C. ธารน้ำแข็งและพืดน้ำแข็ง — น้ำจืดบนโลกประมาณ 68% อยู่ในรูปธารน้ำแข็งและพืดน้ำแข็งบริเวณขั้วโลก รองลงมาคือน้ำใต้ดิน (ประมาณ 30%) ส่วนน้ำผิวดินมีไม่ถึง 1%", imageUrl: "https://drive.google.com/thumbnail?id=1n76HOhcci23kSAXeqW69mFSMLDhf4B8Y&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1n76HOhcci23kSAXeqW69mFSMLDhf4B8Y/view?usp=drivesdk" },
+          { id: 78, question: "ชั้นหินอุ้มน้ำ (Aquifer) หมายถึงข้อใด?", options: { A: "ชั้นหินทึบน้ำที่กักเก็บน้ำไม่ให้ไหลผ่าน", B: "ชั้นหินหรือตะกอนที่มีช่องว่างให้น้ำซึมผ่านและกักเก็บไว้ได้", C: "ชั้นดินเหนียวที่อุ้มน้ำไว้บนผิวดิน" }, correct: "B", explanation: "B. ชั้นหินหรือตะกอนที่มีช่องว่างให้น้ำซึมผ่านและกักเก็บไว้ได้ — เช่น ชั้นกรวด ทราย หรือหินทรายที่มีรูพรุน ซึ่งทำหน้าที่เป็นแหล่งกักเก็บน้ำบาดาลตามธรรมชาติ", imageUrl: "https://drive.google.com/thumbnail?id=1fGpFL2B1vnaGBPG0l0iIubq4zsFCV9fj&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1fGpFL2B1vnaGBPG0l0iIubq4zsFCV9fj/view?usp=drivesdk" },
+          { id: 79, question: "ปรากฏการณ์ใดเกิดจากการยุบตัวของพื้นดินเนื่องจากสูบน้ำบาดาลขึ้นมาใช้มากเกินไป?", options: { A: "แผ่นดินถล่ม", B: "แผ่นดินทรุด", C: "หลุมยุบตามธรรมชาติ" }, correct: "B", explanation: "B. แผ่นดินทรุด — เมื่อสูบน้ำบาดาลออกมามากกว่าน้ำฝนที่ซึมลงไปเติม ช่องว่างในชั้นดินและชั้นหินจะยุบตัวลง ทำให้ผิวดินด้านบนทรุดต่ำลง", imageUrl: "https://drive.google.com/thumbnail?id=14BBrmul4IfeZtwgO5HjrJea_uzzX1PoG&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/14BBrmul4IfeZtwgO5HjrJea_uzzX1PoG/view?usp=drivesdk" },
+          { id: 80, question: "ตามทฤษฎีบิกแบง (Big Bang) เอกภพมีวิวัฒนาการอย่างไร?", options: { A: "กำเนิดจากจุดที่มีความหนาแน่นและอุณหภูมิสูงมาก แล้วขยายตัวออก", B: "เอกภพมีขนาดคงที่และไม่เปลี่ยนแปลงมาตั้งแต่ต้น", C: "เอกภพกำลังหดตัวเล็กลงเรื่อยๆ" }, correct: "A", explanation: "A. กำเนิดจากจุดที่มีความหนาแน่นและอุณหภูมิสูงมาก แล้วขยายตัวออก — ทฤษฎีบิกแบงอธิบายว่าเอกภพถือกำเนิดเมื่อประมาณ 13,800 ล้านปีก่อน จากจุดซิงกูลาริตีแล้วขยายตัวและเย็นตัวลงจนเกิดเป็นกาแล็กซีและดาวต่างๆ", imageUrl: "https://drive.google.com/thumbnail?id=1YZ9aW7mBPyB5mrYzmfMpN0rq8RXDAo9K&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1YZ9aW7mBPyB5mrYzmfMpN0rq8RXDAo9K/view?usp=drivesdk" },
+          { id: 81, question: "กาแล็กซีทางช้างเผือกมีรูปร่างเป็นแบบใด?", options: { A: "กาแล็กซีรี", B: "กาแล็กซีกังหันแบบมีคาน", C: "กาแล็กซีไร้รูปร่าง" }, correct: "B", explanation: "B. กาแล็กซีกังหันแบบมีคาน — กาแล็กซีทางช้างเผือกมีรูปร่างคล้ายกังหันที่มีแกนกลางเป็นรูปคาน โดยระบบสุริยะของเราอยู่บริเวณแขนของกังหัน", imageUrl: "https://drive.google.com/thumbnail?id=1r4J8vIiLhhv_4WuOpTS2iz8SmxOyxKqJ&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1r4J8vIiLhhv_4WuOpTS2iz8SmxOyxKqJ/view?usp=drivesdk" },
+          { id: 82, question: "สีของดาวฤกษ์บอกถึงสมบัติใดของดาวฤกษ์ดวงนั้น?", options: { A: "ขนาดของดาว", B: "ระยะห่างจากโลก", C: "อุณหภูมิผิว" }, correct: "C", explanation: "C. อุณหภูมิผิว — สีของดาวฤกษ์สัมพันธ์กับอุณหภูมิที่ผิวโดยตรง ดาวที่ร้อนจัดจะแผ่รังสีคลื่นสั้น (สีน้ำเงิน/ขาว) ดาวที่เย็นกว่าจะแผ่รังสีคลื่นยาว (สีส้ม/แดง)", imageUrl: "https://drive.google.com/thumbnail?id=1P3iCfEmTLXd23__VL4HL3hhAmfUn9KvG&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1P3iCfEmTLXd23__VL4HL3hhAmfUn9KvG/view?usp=drivesdk" },
+          { id: 83, question: "ดาวฤกษ์ที่มีอุณหภูมิผิวสูงที่สุดจะมีสีอะไร?", options: { A: "สีน้ำเงิน", B: "สีเหลือง", C: "สีแดง" }, correct: "A", explanation: "A. สีน้ำเงิน — ลำดับอุณหภูมิผิวของดาวฤกษ์จากสูงไปต่ำ คือ สีน้ำเงิน > สีขาว > สีเหลือง > สีส้ม > สีแดง", imageUrl: "https://drive.google.com/thumbnail?id=1BxL6J48NDmZcc5ZiE8r2uoQZIghjEJIC&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1BxL6J48NDmZcc5ZiE8r2uoQZIghjEJIC/view?usp=drivesdk" },
+          { id: 84, question: "ดวงอาทิตย์เป็นดาวฤกษ์สีเหลือง เมื่อสิ้นอายุขัยจะกลายเป็นวัตถุอวกาศใด?", options: { A: "หลุมดำ", B: "ดาวนิวตรอน", C: "ดาวแคระขาว" }, correct: "C", explanation: "C. ดาวแคระขาว — ดาวฤกษ์มวลน้อยถึงปานกลางอย่างดวงอาทิตย์ เมื่อเผาผลาญเชื้อเพลิงหมดจะขยายตัวเป็นดาวยักษ์แดง แล้วสลัดมวลชั้นนอกออก เหลือแกนกลางเป็นดาวแคระขาว (ส่วนหลุมดำและดาวนิวตรอนเกิดจากดาวฤกษ์มวลมาก)", imageUrl: "https://drive.google.com/thumbnail?id=10IOhurxc-gHI_peZOpIDOa1gnQIRMbO_&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/10IOhurxc-gHI_peZOpIDOa1gnQIRMbO_/view?usp=drivesdk" },
+          { id: 85, question: "ดาวเคราะห์ดวงใดในระบบสุริยะมีขนาดใหญ่ที่สุด?", options: { A: "ดาวเสาร์", B: "ดาวพฤหัสบดี", C: "ดาวยูเรนัส" }, correct: "B", explanation: "B. ดาวพฤหัสบดี — ดาวพฤหัสบดีเป็นดาวเคราะห์แก๊สขนาดใหญ่ที่สุดในระบบสุริยะ มีเส้นผ่านศูนย์กลางใหญ่กว่าโลกประมาณ 11 เท่า", imageUrl: "https://drive.google.com/thumbnail?id=1xU1d5OGmr38KkT0eBClaadfIeLP5v5Zt&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1xU1d5OGmr38KkT0eBClaadfIeLP5v5Zt/view?usp=drivesdk" },
+          { id: 86, question: "แถบดาวเคราะห์น้อย (Asteroid Belt) อยู่ระหว่างวงโคจรของดาวเคราะห์คู่ใด?", options: { A: "ดาวอังคาร กับ ดาวพฤหัสบดี", B: "โลก กับ ดาวอังคาร", C: "ดาวพฤหัสบดี กับ ดาวเสาร์" }, correct: "A", explanation: "A. ดาวอังคาร กับ ดาวพฤหัสบดี — แถบดาวเคราะห์น้อยเป็นบริเวณที่มีวัตถุหินและโลหะจำนวนมากโคจรอยู่ระหว่างวงโคจรของดาวเคราะห์หินดวงสุดท้าย (ดาวอังคาร) กับดาวเคราะห์แก๊สดวงแรก (ดาวพฤหัสบดี)", imageUrl: "https://drive.google.com/thumbnail?id=1V142xzKyCQj3ZzVRBBsCicIbUS18f9lh&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1V142xzKyCQj3ZzVRBBsCicIbUS18f9lh/view?usp=drivesdk" },
+          { id: 87, question: "ดาวเทียมชนิดใดเหมาะสำหรับใช้พยากรณ์อากาศและติดตามเส้นทางพายุ?", options: { A: "ดาวเทียมสื่อสาร", B: "ดาวเทียมอุตุนิยมวิทยา", C: "ดาวเทียมกำหนดตำแหน่ง (GPS)" }, correct: "B", explanation: "B. ดาวเทียมอุตุนิยมวิทยา — ดาวเทียมอุตุนิยมวิทยาจะถ่ายภาพเมฆ วัดอุณหภูมิ และความชื้น เพื่อใช้วิเคราะห์สภาพอากาศและเตือนภัยพายุ", imageUrl: "https://drive.google.com/thumbnail?id=1tZpLDZ4HObD382vcqcCUi6TsAjcSQFuL&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1tZpLDZ4HObD382vcqcCUi6TsAjcSQFuL/view?usp=drivesdk" },
+          { id: 88, question: "เชื้อเพลิงซากดึกดำบรรพ์ชนิดใดเกิดจากการทับถมของซากพืชในแอ่งน้ำจืดเป็นเวลานาน?", options: { A: "ปิโตรเลียม", B: "แก๊สธรรมชาติ", C: "ถ่านหิน" }, correct: "C", explanation: "C. ถ่านหิน — ถ่านหินเกิดจากซากพืชโบราณทับถมในแอ่งน้ำตื้นภายใต้ความร้อนและความดันสูง ส่วนปิโตรเลียมและแก๊สธรรมชาติเกิดจากซากแพลงก์ตอนและสิ่งมีชีวิตในทะเลเป็นหลัก", imageUrl: "https://drive.google.com/thumbnail?id=1Q24EJjxbqVD9_W-6Q84GRsqoUpkocHYG&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1Q24EJjxbqVD9_W-6Q84GRsqoUpkocHYG/view?usp=drivesdk" },
+          { id: 89, question: "พลังงานทดแทนชนิดใดใช้หลักการเปลี่ยนพลังงานแสงอาทิตย์เป็นพลังงานไฟฟ้าโดยตรง?", options: { A: "เซลล์สุริยะ (Solar Cell)", B: "กังหันลม", C: "พลังงานความร้อนใต้พิภพ" }, correct: "A", explanation: "A. เซลล์สุริยะ (Solar Cell) — เซลล์สุริยะทำจากสารกึ่งตัวนำ เมื่อแสงตกกระทบจะเกิดการเคลื่อนที่ของอิเล็กตรอนกลายเป็นไฟฟ้ากระแสตรงทันที", imageUrl: "https://drive.google.com/thumbnail?id=1xyGynSZvfqAs7yKu7I4lN9uuzQla_Ipq&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1xyGynSZvfqAs7yKu7I4lN9uuzQla_Ipq/view?usp=drivesdk" },
+          { id: 90, question: "ข้อใดคือพลังงานชีวมวล (Biomass)?", options: { A: "พลังงานจากกระแสน้ำขึ้นน้ำลง", B: "พลังงานจากแกลบ ชานอ้อย และมูลสัตว์", C: "พลังงานจากแร่ยูเรเนียม" }, correct: "B", explanation: "B. พลังงานจากแกลบ ชานอ้อย และมูลสัตว์ — พลังงานชีวมวลคือพลังงานที่ได้จากสารอินทรีย์หรือวัสดุเหลือใช้ทางการเกษตรและมูลสัตว์ นำมาเผาไหม้หรือหมักเป็นแก๊สชีวภาพ", imageUrl: "https://drive.google.com/thumbnail?id=1UhRYaH9epwiAbOo8ZUavsBejGY4FdKUv&sz=w1200", rawDriveUrl: "https://drive.google.com/file/d/1UhRYaH9epwiAbOo8ZUavsBejGY4FdKUv/view?usp=drivesdk" }
+        ]
+      }
+    };
+
+    const state = {
+      db: JSON.parse(JSON.stringify(QUIZ_DATABASE)),
+      currentUnitId: "unit1",
+      currentIndex: 0,
+      questionStartTime: 0,
+      unitStartTime: 0,
+      timerInterval: null,
+      wrongAttemptsTotal: 0,
+      wrongQuestionsSet: new Set(),
+      isLocked: false
+    };
+
+    const SoundFX = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+      },
+      playTone(freqs, duration = 0.15, type = "sine") {
+        try {
+          this.init();
+          if (!this.ctx) return;
+          if (this.ctx.state === "suspended") this.ctx.resume();
+          const now = this.ctx.currentTime;
+          freqs.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(f, now + idx * duration);
+            gain.gain.setValueAtTime(0.18, now + idx * duration);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + (idx + 1) * duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + idx * duration);
+            osc.stop(now + (idx + 1) * duration);
+          });
+        } catch (_) {}
+      },
+      click() { this.playTone([520], 0.06, "triangle"); },
+      correct() { this.playTone([523.25, 659.25, 783.99, 1046.5], 0.11, "sine"); },
+      wrong() { this.playTone([240, 180], 0.18, "sawtooth"); }
+    };
+
+    const els = {
+      handCursor: document.getElementById("hand-cursor"),
+      headerTitle: document.getElementById("header-app-title"),
+      homeTitle: document.getElementById("home-app-title"),
+      homeSubtitle: document.getElementById("home-app-subtitle"),
+      tabsContainer: document.getElementById("tabs-container"),
+      quizStatusGroup: document.getElementById("quiz-status-group"),
+      unitNameBadge: document.getElementById("badge-unit-name"),
+      timerBadge: document.getElementById("badge-timer"),
+      btnPrevQ: document.getElementById("btn-prev-q"),
+      btnHomeTop: document.getElementById("btn-home-top"),
+      btnFullscreen: document.getElementById("btn-fullscreen"),
+      btnOpenDash: document.getElementById("btn-open-dash"),
+      screenHome: document.getElementById("screen-home"),
+      screenQuiz: document.getElementById("screen-quiz"),
+      screenResult: document.getElementById("screen-result"),
+      qNumberLabel: document.getElementById("q-number-label"),
+      qText: document.getElementById("question-text"),
+      optionCards: document.querySelectorAll(".option-card"),
+      optTextA: document.getElementById("opt-text-A"),
+      optTextB: document.getElementById("opt-text-B"),
+      optTextC: document.getElementById("opt-text-C"),
+      expModal: document.getElementById("explanation-modal"),
+      expImage: document.getElementById("explanation-image"),
+      expImgFallback: document.getElementById("explanation-img-fallback"),
+      expText: document.getElementById("explanation-text"),
+      btnNextQ: document.getElementById("btn-next-q"),
+      resUnitTitle: document.getElementById("result-unit-title"),
+      resScore: document.getElementById("res-score"),
+      resTime: document.getElementById("res-time"),
+      resWrong: document.getElementById("res-wrong"),
+      btnResHome: document.getElementById("btn-res-home"),
+      btnResRetry: document.getElementById("btn-res-retry"),
+      dashModal: document.getElementById("dashboard-modal"),
+      btnCloseDash: document.getElementById("btn-close-dash"),
+      dashAppTitle: document.getElementById("dash-app-title"),
+      dashTab1: document.getElementById("dash-tab-1"),
+      dashTab2: document.getElementById("dash-tab-2"),
+      dashTab3: document.getElementById("dash-tab-3"),
+      dashBgColor: document.getElementById("dash-bg-color"),
+      dashQColor: document.getElementById("dash-q-color"),
+      btnDashSave: document.getElementById("btn-dash-save"),
+      btnDashReset: document.getElementById("btn-dash-reset")
+    };
+
+    function setupCustomHandCursor() {
+      document.body.classList.add("custom-cursor-active");
+      window.addEventListener("mousemove", (e) => {
+        els.handCursor.style.left = `${e.clientX}px`;
+        els.handCursor.style.top = `${e.clientY}px`;
+      });
+      window.addEventListener("mousedown", () => els.handCursor.classList.add("clicking"));
+      window.addEventListener("mouseup", () => els.handCursor.classList.remove("clicking"));
+    }
+
+    function toggleFullscreen() {
+      SoundFX.click();
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => alert("กด F11 เพื่อขยายเต็มหน้าจอได้ครับ"));
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.addEventListener("fullscreenchange", () => {
+      els.btnFullscreen.innerHTML = document.fullscreenElement ? "🗗 ออกจากเต็มจอ" : "⛶ เต็มหน้าจอ";
+    });
+
+    function renderHomeScreen() {
+      const { meta, units } = state.db;
+      els.headerTitle.textContent = meta.appTitle;
+      els.homeTitle.textContent = meta.appTitle;
+      els.homeSubtitle.textContent = meta.subtitle;
+      els.tabsContainer.innerHTML = "";
+      meta.tabs.forEach((tab) => {
+        const count = (units[tab.id] || []).length;
+        const card = document.createElement("div");
+        card.className = "unit-tab-card";
+        card.innerHTML = `
+          <div class="unit-icon">${tab.icon || "🔬"}</div>
+          <div class="unit-label">${tab.label}</div>
+          <div class="unit-desc">${tab.fullTitle}</div>
+          <div class="unit-count-pill">จำนวน ${count} ข้อ</div>
+        `;
+        card.addEventListener("click", () => { SoundFX.click(); startUnitQuiz(tab.id); });
+        els.tabsContainer.appendChild(card);
+      });
+    }
+
+    function switchScreen(screenName) {
+      [els.screenHome, els.screenQuiz, els.screenResult].forEach((s) => s.classList.remove("active"));
+      if (screenName === "home") { els.screenHome.classList.add("active"); els.quizStatusGroup.style.display = "none"; stopTimer(); }
+      else if (screenName === "quiz") { els.screenQuiz.classList.add("active"); els.quizStatusGroup.style.display = "flex"; }
+      else if (screenName === "result") { els.screenResult.classList.add("active"); els.quizStatusGroup.style.display = "none"; stopTimer(); }
+    }
+
+    function formatSeconds(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")} น.`;
+    }
+
+    function startTimer() {
+      stopTimer();
+      state.questionStartTime = Date.now();
+      els.timerBadge.textContent = "⏱️ เวลาข้อนี้: 00:00 น.";
+      state.timerInterval = setInterval(() => {
+        const elapsedSec = Math.floor((Date.now() - state.questionStartTime) / 1000);
+        els.timerBadge.textContent = `⏱️ เวลาข้อนี้: ${formatSeconds(elapsedSec)}`;
+      }, 500);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+    }
+
+    function startUnitQuiz(unitId) {
+      const list = state.db.units[unitId] || [];
+      if (!list.length) return;
+      state.currentUnitId = unitId;
+      state.currentIndex = 0;
+      state.unitStartTime = Date.now();
+      state.wrongAttemptsTotal = 0;
+      state.wrongQuestionsSet.clear();
+      state.isLocked = false;
+      const tabInfo = state.db.meta.tabs.find((t) => t.id === unitId);
+      els.unitNameBadge.textContent = `📚 ${tabInfo ? tabInfo.label : unitId}`;
+      switchScreen("quiz");
+      renderCurrentQuestion();
+    }
+
+    function renderCurrentQuestion() {
+      const list = state.db.units[state.currentUnitId];
+      const q = list[state.currentIndex];
+      state.isLocked = false;
+      els.screenQuiz.scrollTop = 0;
+      els.qNumberLabel.textContent = `ข้อที่ ${state.currentIndex + 1} / ${list.length}`;
+      els.qText.textContent = `${q.id}. ${q.question}`;
+      els.optTextA.textContent = `A. ${q.options.A}`;
+      els.optTextB.textContent = `B. ${q.options.B}`;
+      els.optTextC.textContent = `C. ${q.options.C}`;
+      els.optionCards.forEach((card) => card.classList.remove("glow-green", "glow-red", "selected-first-click"));
+      els.btnPrevQ.style.opacity = state.currentIndex === 0 ? "0.5" : "1";
+      els.btnPrevQ.disabled = state.currentIndex === 0;
+      startTimer();
+    }
+
+    function handleAnswerVerification(selectedChoice) {
+      if (state.isLocked) return;
+      const list = state.db.units[state.currentUnitId];
+      const q = list[state.currentIndex];
+
+      if (selectedChoice === q.correct) {
+        state.isLocked = true;
+        stopTimer();
+        SoundFX.correct();
+        els.optionCards.forEach((card) => {
+          card.classList.remove("glow-red", "selected-first-click");
+          card.classList.add("glow-green");
+        });
+        setTimeout(() => showExplanationModal(q), 750);
+      } else {
+        SoundFX.wrong();
+        state.wrongAttemptsTotal += 1;
+        state.wrongQuestionsSet.add(q.id);
+        els.optionCards.forEach((card) => {
+          card.classList.remove("glow-red", "selected-first-click");
+          void card.offsetWidth;
+          card.classList.add("glow-red");
+        });
+        setTimeout(() => els.optionCards.forEach((card) => card.classList.remove("glow-red")), 700);
+      }
+    }
+
+    function showExplanationModal(q) {
+      els.expText.textContent = q.explanation;
+      els.expImgFallback.style.display = "none";
+      els.expImage.style.display = "block";
+      els.expImage.src = q.imageUrl || "";
+      els.expImage.onerror = () => {
+        els.expImage.style.display = "none";
+        els.expImgFallback.style.display = "block";
+        els.expImgFallback.innerHTML = q.rawDriveUrl
+          ? `🖼️ ภาพประกอบเฉลยข้อที่ ${q.id}<br><a href="${q.rawDriveUrl}" target="_blank" style="color:#0284c7;text-decoration:underline;">คลิกเปิดดูภาพใน Google Drive</a>`
+          : `🔬 ภาพประกอบเฉลยข้อที่ ${q.id}`;
+      };
+      const list = state.db.units[state.currentUnitId];
+      els.btnNextQ.textContent = state.currentIndex >= list.length - 1 ? "🏆 ดูสรุปผลคะแนน" : "ไปเล่นข้อถัดไป ➔";
+      els.expModal.classList.add("show");
+    }
+
+    function goToNextQuestion() {
+      SoundFX.click();
+      els.expModal.classList.remove("show");
+      const list = state.db.units[state.currentUnitId];
+      if (state.currentIndex < list.length - 1) {
+        state.currentIndex += 1;
+        renderCurrentQuestion();
+      } else {
+        showFinalResult();
+      }
+    }
+
+    function showFinalResult() {
+      const list = state.db.units[state.currentUnitId];
+      const totalQ = list.length;
+      const totalTimeSec = Math.floor((Date.now() - state.unitStartTime) / 1000);
+      const wrongCount = state.wrongQuestionsSet.size;
+      const score = Math.max(0, totalQ - wrongCount);
+      const tabInfo = state.db.meta.tabs.find((t) => t.id === state.currentUnitId);
+      els.resUnitTitle.textContent = tabInfo ? tabInfo.fullTitle : state.currentUnitId;
+      els.resScore.textContent = `${score} / ${totalQ} คะแนน`;
+      els.resTime.textContent = formatSeconds(totalTimeSec);
+      els.resWrong.textContent = `${wrongCount} ข้อ (ผิด ${state.wrongAttemptsTotal} ครั้ง)`;
+      switchScreen("result");
+      SoundFX.correct();
+    }
+
+    function bindEvents() {
+      els.btnFullscreen.addEventListener("click", toggleFullscreen);
+      els.btnOpenDash.addEventListener("click", () => { SoundFX.click(); els.dashModal.classList.add("show"); });
+      els.btnCloseDash.addEventListener("click", () => els.dashModal.classList.remove("show"));
+      els.btnDashSave.addEventListener("click", () => {
+        SoundFX.click();
+        state.db.meta.appTitle = els.dashAppTitle.value.trim() || "พิชิตO-NETม.ต้น";
+        if (state.db.meta.tabs[0]) state.db.meta.tabs[0].label = els.dashTab1.value.trim() || "สาระที่ 1";
+        if (state.db.meta.tabs[1]) state.db.meta.tabs[1].label = els.dashTab2.value.trim() || "สาระที่ 2";
+        if (state.db.meta.tabs[2]) state.db.meta.tabs[2].label = els.dashTab3.value.trim() || "สาระที่ 3";
+        document.documentElement.style.setProperty("--card-yellow", els.dashQColor.value);
+        document.body.style.background = els.dashBgColor.value;
+        renderHomeScreen();
+        els.dashModal.classList.remove("show");
+      });
+      els.btnDashReset.addEventListener("click", () => {
+        state.db = JSON.parse(JSON.stringify(QUIZ_DATABASE));
+        renderHomeScreen();
+        els.dashModal.classList.remove("show");
+      });
+      els.btnHomeTop.addEventListener("click", () => { SoundFX.click(); switchScreen("home"); });
+      els.btnPrevQ.addEventListener("click", () => {
+        if (state.currentIndex > 0) { SoundFX.click(); state.currentIndex -= 1; renderCurrentQuestion(); }
+      });
+      els.optionCards.forEach((card) => {
+        const choice = card.getAttribute("data-choice");
+        card.addEventListener("click", () => {
+          if (state.isLocked) return;
+          SoundFX.click();
+          els.optionCards.forEach((c) => c.classList.remove("selected-first-click"));
+          card.classList.add("selected-first-click");
+        });
+        card.addEventListener("dblclick", () => handleAnswerVerification(choice));
+      });
+      els.btnNextQ.addEventListener("click", goToNextQuestion);
+      els.btnResHome.addEventListener("click", () => { SoundFX.click(); switchScreen("home"); });
+      els.btnResRetry.addEventListener("click", () => { SoundFX.click(); startUnitQuiz(state.currentUnitId); });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      setupCustomHandCursor();
+      renderHomeScreen();
+      bindEvents();
+    });
+  </script>
+</body>
+</html>
